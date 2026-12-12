@@ -26,38 +26,45 @@ const ghJson = args =>
     }),
   )
 
-function ci(rollup = []) {
+export function ci(rollup) {
+  const checks = Array.isArray(rollup) ? rollup.filter(c => c && typeof c === 'object') : []
   let failed = 0
   let pending = 0
-  for (const c of rollup) {
-    const status = (c.status ?? '').toUpperCase()
-    const done = (c.conclusion ?? c.state ?? '').toUpperCase()
+  for (const c of checks) {
+    const status = String(c.status ?? '').toUpperCase()
+    const done = String(c.conclusion ?? c.state ?? '').toUpperCase()
     if (status && status !== 'COMPLETED') pending++
     else if (['PENDING', 'EXPECTED', 'QUEUED', 'IN_PROGRESS'].includes(done)) pending++
     else if (!['SUCCESS', 'NEUTRAL', 'SKIPPED'].includes(done)) failed++
   }
-  return !rollup.length ? 'none' : failed ? 'failed' : pending ? 'running' : 'green'
+  return !checks.length ? 'none' : failed ? 'failed' : pending ? 'running' : 'green'
 }
 
-async function fetchRepo(repo) {
+export async function fetchRepo(repo, runGh = ghJson, now = Date.now()) {
   const [open, merged] = await Promise.all([
-    ghJson(['pr', 'list', '-R', repo, '--state', 'open', '--limit', '50', '--json', 'number,title,url,isDraft,statusCheckRollup']),
-    ghJson(['pr', 'list', '-R', repo, '--state', 'merged', '--limit', '30', '--json', 'number,title,url,mergedAt']),
+    runGh(['pr', 'list', '-R', repo, '--state', 'open', '--limit', '50', '--json', 'number,title,url,isDraft,statusCheckRollup']),
+    runGh(['pr', 'list', '-R', repo, '--state', 'merged', '--limit', '30', '--json', 'number,title,url,mergedAt']),
   ])
-  if (open.error) return { error: open.error }
-  const since = Date.now() - 864e5
+  if (!open || open.error) return { error: open?.error ?? 'unreadable answer from gh' }
+  const since = now - 864e5
   return {
-    open: open.data.map(p => ({ number: p.number, title: p.title, url: p.url, draft: p.isDraft, ci: ci(p.statusCheckRollup) })),
-    merged: (merged.data ?? []).filter(p => Date.parse(p.mergedAt) > since).map(p => ({ number: p.number, title: p.title, url: p.url, mergedAt: p.mergedAt })),
+    open: (Array.isArray(open.data) ? open.data : [])
+      .filter(p => p && typeof p === 'object')
+      .map(p => ({ number: p.number, title: p.title, url: p.url, draft: p.isDraft, ci: ci(p.statusCheckRollup) })),
+    merged: (Array.isArray(merged?.data) ? merged.data : [])
+      .filter(p => p && typeof p === 'object' && Date.parse(p.mergedAt) > since)
+      .map(p => ({ number: p.number, title: p.title, url: p.url, mergedAt: p.mergedAt })),
   }
 }
 
-function repoData(repo) {
-  const c = (gh[repo] ??= { at: 0, data: null, busy: false })
-  if (!c.busy && Date.now() - c.at > CACHE_MS) {
+export function repoData(repo, { load = fetchRepo, now = () => Date.now(), cache = gh } = {}) {
+  const c = (cache[repo] ??= { at: 0, data: null, busy: false })
+  if (!c.busy && now() - c.at > CACHE_MS) {
     c.busy = true
-    fetchRepo(repo)
-      .then(d => Object.assign(c, { data: d, at: Date.now() }))
+    Promise.resolve()
+      .then(() => load(repo))
+      .then(d => Object.assign(c, { data: d, at: now() }))
+      .catch(err => Object.assign(c, { data: { error: err?.message ?? 'failed' }, at: now() }))
       .finally(() => (c.busy = false))
   }
   return c.data ?? { loading: true }
@@ -71,11 +78,14 @@ function status() {
   } catch (err) {
     return { file, error: err.code === 'ENOENT' ? 'No STATUS.json yet (taskdesk status add …)' : `STATUS.json: ${err.message}` }
   }
+  if (!s || typeof s !== 'object' || Array.isArray(s)) {
+    return { file, error: 'STATUS.json: expected an object' }
+  }
   const repos = Array.isArray(s.repos) ? s.repos.filter(r => /^[\w.-]+\/[\w.-]+$/.test(r)).slice(0, 5) : []
   return {
     file,
     status: s,
-    handoff: s.handoff ? { name: path.basename(s.handoff), exists: handoffPath(s) !== null } : null,
+    handoff: typeof s.handoff === 'string' && s.handoff ? { name: path.basename(s.handoff), exists: handoffPath(s) !== null } : null,
     github: Object.fromEntries(repos.map(r => [r, repoData(r)])),
     usage: usage(),
   }
@@ -93,9 +103,14 @@ function usage() {
 }
 
 // Only a file named HANDOFF*.md is ever served, whatever STATUS.json says.
-function handoffPath(s) {
+export function handoffPath(s) {
   const f = typeof s?.handoff === 'string' ? s.handoff : ''
   return path.isAbsolute(f) && /^HANDOFF.*\.md$/i.test(path.basename(f)) && fs.existsSync(f) ? f : null
+}
+
+export function allowedHost(hostHeader) {
+  const host = String(hostHeader ?? '').replace(/:\d+$/, '').toLowerCase()
+  return ['localhost', '127.0.0.1', '[::1]'].includes(host) || /^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.localhost$/.test(host)
 }
 
 function send(res, code, body, type) {
@@ -103,28 +118,33 @@ function send(res, code, body, type) {
   res.end(body)
 }
 
+export function handleRequest(req, res) {
+  if (!allowedHost(req.headers.host)) return send(res, 403, 'forbidden host\n', 'text/plain')
+  if (req.method !== 'GET') return send(res, 405, 'GET only\n', 'text/plain')
+  let url
+  try {
+    url = new URL(req.url ?? '/', 'http://x')
+  } catch {
+    return send(res, 400, 'bad request\n', 'text/plain')
+  }
+  if (url.pathname === '/' || url.pathname === '/index.html') {
+    try {
+      return send(res, 200, fs.readFileSync(INDEX), 'text/html; charset=utf-8')
+    } catch (err) {
+      return send(res, 500, `index.html: ${err.message}\n`, 'text/plain')
+    }
+  }
+  if (url.pathname === '/api/status') return send(res, 200, JSON.stringify(status()), 'application/json')
+  if (url.pathname === '/handoff') {
+    const f = handoffPath(readJson(statusFile(), {}))
+    return f ? send(res, 200, fs.readFileSync(f), 'text/plain; charset=utf-8') : send(res, 404, 'No handoff file\n', 'text/plain')
+  }
+  if (url.pathname === '/healthz') return send(res, 200, '{"ok":true}', 'application/json')
+  return send(res, 404, 'not found\n', 'text/plain')
+}
+
 export function serve() {
   const p = port()
-  const server = http.createServer((req, res) => {
-    // Loopback host names only (DNS rebinding guard).
-    const host = (req.headers.host ?? '').replace(/:\d+$/, '').toLowerCase()
-    if (!['localhost', '127.0.0.1', '[::1]'].includes(host) && !host.endsWith('.localhost')) return send(res, 403, 'forbidden host\n', 'text/plain')
-    if (req.method !== 'GET') return send(res, 405, 'GET only\n', 'text/plain')
-    const url = new URL(req.url, 'http://x')
-    if (url.pathname === '/' || url.pathname === '/index.html') {
-      try {
-        return send(res, 200, fs.readFileSync(INDEX), 'text/html; charset=utf-8')
-      } catch (err) {
-        return send(res, 500, `index.html: ${err.message}\n`, 'text/plain')
-      }
-    }
-    if (url.pathname === '/api/status') return send(res, 200, JSON.stringify(status()), 'application/json')
-    if (url.pathname === '/handoff') {
-      const f = handoffPath(readJson(statusFile(), {}))
-      return f ? send(res, 200, fs.readFileSync(f), 'text/plain; charset=utf-8') : send(res, 404, 'No handoff file\n', 'text/plain')
-    }
-    if (url.pathname === '/healthz') return send(res, 200, '{"ok":true}', 'application/json')
-    return send(res, 404, 'not found\n', 'text/plain')
-  })
+  const server = http.createServer(handleRequest)
   server.listen(p, '127.0.0.1', () => console.log(`Status page on http://status.localhost:${p} (state ${stateDir()})`))
 }
