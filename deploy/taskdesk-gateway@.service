@@ -2,11 +2,11 @@
 # single-person server also taskdesk-gateway@taskdesk, the service's own user, when it has a gateway.json).
 # Installed by scripts/install-server.sh; runs the kit Taskdesk brings (/opt/taskdesk/kit, updated with every
 # deploy). Serves only that person, from the user's own ~/.config/taskdesk; the port comes from its gateway.json
-# (or TASKDESK_KIT_GATEWAY_PORT in gateway.env). Listens on 127.0.0.1 and the Tailscale address only, bearer key
-# TASKDESK_KIT_GATEWAY_TOKEN.
+# (or TASKDESK_KIT_GATEWAY_PORT in gateway.env). Listens on 127.0.0.1 only (devices reach it through the service,
+# /gateway/u/<person>), bearer key TASKDESK_KIT_GATEWAY_TOKEN.
 [Unit]
 Description=Taskdesk connector gateway for %i
-After=network-online.target tailscaled.service
+After=network-online.target
 Wants=network-online.target
 
 [Service]

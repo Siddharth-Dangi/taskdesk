@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Run on a team Mac (as the signed-in user) to register it as a CI runner for iOS (README.md); then, once with the
 # person's password, mac-root-setup.sh moves it to its own user. Usage:
-#   scripts/mac-runners/mac-setup.sh <name> <tailnet-ip>   with the registration token on stdin
+#   scripts/mac-runners/mac-setup.sh <name>   with the registration token on stdin
 # Needs Xcode (with the iOS simulator) and Homebrew. Installs into ~/ci-runner: the runner (pinned, hash checked),
 # a job guard and a gate (launchd, every 2 min: runs only on AC power with >= 15% free memory, never stops mid-job).
 set -euo pipefail
-name="${1:?name}"; ip="${2:?tailnet ip}"
+name="${1:?name}"
 ver=2.338.2; sha=25a065af409ffa317ab4d5a3b614dd15fc9c40f2172bc1b35a1b1258e919a388
 read -r token
 dir="$HOME/ci-runner"; mkdir -p "$dir"; cd "$dir"
@@ -42,7 +42,6 @@ EOF
 chmod 755 job-guard.sh gate.sh
 cat > .env <<EOF
 ACTIONS_RUNNER_HOOK_JOB_STARTED=$dir/job-guard.sh
-SHOTS_IP=$ip
 SHOTS_PORT=5282
 LANG=en_US.UTF-8
 EOF

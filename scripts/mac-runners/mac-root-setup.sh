@@ -68,11 +68,9 @@ xcrun simctl shutdown all 2>/dev/null || true
 pkill -u "$(id -u)" -f 'TASKDESK_MODE=server|node .*server/' 2>/dev/null || true
 exit 0
 EOF
-ip="$(grep '^SHOTS_IP=' "$r/.env" | cut -d= -f2)"
 cat > "$r/.env" <<EOF
 ACTIONS_RUNNER_HOOK_JOB_STARTED=$r/job-guard.sh
 ACTIONS_RUNNER_HOOK_JOB_COMPLETED=$r/job-done.sh
-SHOTS_IP=$ip
 SHOTS_PORT=5282
 LANG=en_US.UTF-8
 PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin

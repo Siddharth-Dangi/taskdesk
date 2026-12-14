@@ -9,7 +9,7 @@ everyone: [../android.md](../android.md).
 | --- | --- | --- |
 | `API.swift` (models, `Pairing`, client) | `api/` (kotlinx.serialization models, OkHttp client) | Same JSON, unknown fields ignored. |
 | Keychain token (`Pairing.writeToken`) | Android Keystore AES key + an encrypted file | Token never in plain preferences or backups. |
-| `taskdesk://pair?host&port&token` (QR from ⇧I) | Same link: the pairing screen scans it (CameraX + ZXing, `ui/QrScanner.kt`), intent filter on `taskdesk://pair`, "Enter the details instead" (fields or pasted link) | Scanned in the app first; the camera app can open it too. Only tailnet hosts (`isTailnet`). |
+| `taskdesk://join?control&target&key&token` (QR from ⇧I) | Same link: the pairing screen scans it (CameraX + ZXing, `ui/QrScanner.kt`), intent filter on `taskdesk://join`, or a pasted link | Scanned in the app first; the camera app can open it too. An old Tailscale `taskdesk://pair?…` link shows `Pairing.OLD_CODE`. |
 | `Store.swift` (poll every 4 s, optimistic) | `Store` (ViewModel + StateFlow, poll every 4 s while in front) | Same rules; the optimistic changes live in `Store.kt` (no file of their own), sends in order (`Store.inOrder`, like web/sendorder.ts). |
 | `TaskListView.swift` (TabView Chats · Bots · To-dos · Settings, tiles Later · Scheduled · Archived) | `NavigationBar` Chats · Bots · To-dos · Settings, the same three tiles under the chats | Material 3. A wide window (600 dp and up: a tablet, an opened foldable, a phone turned) gets the split view: a `NavigationRail`, the list (320–400 dp) and the chat or New chat beside it, the open row shaded, "No chat open" when none is; the chat's top-left button (Ctrl+Shift+S) is "Chat full width" / "Show the list" (Settings › Chats "Chat full width by default", this device). The chat keeps a readable width (820 dp). `Wide.kt` (rules, tested in `WideTest`) and `ui/WideFrame.kt`. |
 | `TaskDetailView.swift` (chat), `Markdown.swift` | `ChatScreen`, a small Markdown renderer | Same events as `slimEvents`. |
@@ -54,9 +54,8 @@ then the app installs as an APK from the GitHub Actions run and works without pu
 - Polling every 4 s like the iPhone; no WebSocket for the task lists (the phone listener has none). Only the server browser's live view uses a WebSocket (phase 5).
 - Every dependency pinned to an exact version that is at least 3 days old (the repo's supply-chain rule), Gradle wrapper
   with its checksum.
-- Cleartext HTTP is allowed in the network security config, because a Tailscale IP range cannot be listed there; the
-  app itself only ever talks to the paired host, and pairing refuses every host outside 100.64.0.0/10 and `*.ts.net`
-  (`Pairing.isTailnet`, tested).
+- Cleartext HTTP is allowed in the network security config only to 127.0.0.1: the app talks only to its own Taskdesk
+  network node's proxy there.
 - Notifications open the task.
 
 ## Decisions taken in phase 2
@@ -309,6 +308,6 @@ scopes. (The sealed box's AAD names its purpose since 06.12.2026, docs/logins.md
 - Sign-in for the review: App content › App access points the reviewers to "Try the demo" ([../android.md](../android.md),
   "The demo, push and privacy").
 
-Files: `Pairing.kt` (link, tailnet check, Keystore token), `api/` (models, client), `ViewRule.kt` (the list rule),
+Files: `Pairing.kt` (join link, old-code check, Keystore token), `api/` (models, client), `ViewRule.kt` (the list rule),
 `Dock.kt` (card rules), `RemindTimes.kt` (reminder presets), `Store.kt` (polling, reply, actions, toast), `ui/` (theme,
 pairing, list, chat, cards, new task, markdown), `push/` (FCM token, notifications, notification actions).

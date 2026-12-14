@@ -7,7 +7,7 @@ Maintainers: the plan it was built by, the decisions, the security review and ho
 are in [maintainers/android.md](maintainers/android.md).
 
 A native Android app (Kotlin + Jetpack Compose) with the features and design of the iPhone app (`ios/`). It talks to
-the same phone listener (`server/mobile.ts`: over the Taskdesk network, bearer token, the same allowlist) and gets push through
+the same phone listener of a Taskdesk server (`server/mobile.ts`: 127.0.0.1 behind the server's Taskdesk network node, bearer token, the same allowlist) and gets push through
 Firebase Cloud Messaging (FCM) next to APNs in `server/push.ts`. Nothing new on the server's API: whatever the iPhone
 may call, Android may call, and nothing more.
 
@@ -36,14 +36,14 @@ cd android
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Or take the `taskdesk-android-debug` artifact of the "Android" workflow run of a pull request. On the computer press
-⇧I in Taskdesk and scan the phone invite link on the app's pairing screen (below). With
+Or take the `taskdesk-android-debug` artifact of the "Android" workflow run of a pull request. Press
+⇧I in your server's Taskdesk and scan the phone code on the app's pairing screen (below; the phone app needs a server). With
 push: set the four `taskdesk.fcm.*` values (android/gradle.properties says where) and the server's
 `TASKDESK_SECRET_FCM_KEY`.
 
 ## The Taskdesk network
 
-The server's own network (docs/mesh.md) pairs the phone with the code of Settings › Environments › Taskdesk network › Add a
+The server's own network (docs/mesh.md) is the phone's only way in: it pairs the phone with the code of Settings › Environments › Taskdesk network › Add a
 phone: `taskdesk://join?control=…&target=<name>:5272&key=…&token=…`, scanned or pasted on the pairing screen (or opened
 as a link). The app needs no other app and no VPN. When the camera cannot scan, "Type the code
 instead" takes the server's address and the short code shown under the QR code (docs/phone-setup.md, "Type the code").
@@ -56,8 +56,8 @@ instead" takes the server's address and the short code shown under the QR code (
   and the build tag `ts_omit_logtail` (tsnet's log uploader wants a log folder Android does not have and panics;
   `meshclient` switches uploads to Tailscale's log service off on every platform anyway).
 - `Pairing.parseJoin` takes the code (https control URL only, a plain host name and port as the target, the token
-  as for `taskdesk://pair`). The control URL and target go into the preferences, the token into the Keystore file as
-  before; the join key is used for the first start only and never stored. Pairing counts only once the node is up
+  kept as before). An old Tailscale link `taskdesk://pair?…` no longer pairs and shows `Pairing.OLD_CODE`. The control URL
+  and target go into the preferences, the token into the Keystore file as before; the join key is used for the first start only and never stored. Pairing counts only once the node is up
   and `/api/me` answers; a code that failed is not tried again by the scanner (codes work once, for 30 minutes).
 - `MeshNode.kt`: one state folder per server (hash of the control URL) in the no-backup files; the node starts when
   the app comes to the front and stops in the background (`ProcessLifecycleOwner` in `TaskdeskApp`), once the requests
@@ -69,8 +69,8 @@ instead" takes the server's address and the short code shown under the QR code (
   Places › Taskdesk network until the person removes it there (on the web or in the phone apps).
 - `Api` sends every call, `/media` and the live view's WebSocket to the node's proxy `http://127.0.0.1:<port>` with
   `X-Taskdesk-Net: <secret>` next to the bearer token (`base()`, `authorized()`); the proxy forwards to the phone
-  listener on the server, which checks the token as always. The network security config names 127.0.0.1 for
-  cleartext (the base config still allows the tailnet's IPs, which cannot be listed).
+  listener on the server, which checks the token as always. The network security config allows plain http only
+  to 127.0.0.1, the node's proxy.
 - Tests: `PairingTest` (invite links), `MeshNodeTest` (a fake node: start once, no key on later starts, another server,
   forget, only a loopback answer, host names, one shared start, a bounded wait, the background stop after a send),
   `ConnectionRulesTest` (every case of `web/connection.cases.json`, the send keys).

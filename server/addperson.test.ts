@@ -112,7 +112,7 @@ test('people-request.sh: adds the person in steps, never runs install-server.sh,
   assert.equal(r.status, 0, r.stderr + r.stdout);
   assert.equal(requestLeft, false);
   // The account without a gateway of its own, then the gateway as its own step, the invite last; no restart, no install-server.sh.
-  assert.deepEqual(calls.trim().split('\n'), ['added bob --login bob@taskdesk.invalid --name Bob Brown --no-gateway --admin [running:account]', 'gateway td-bob [running:gateway]', 'mesh --join bob --raw [running:invite]']);
+  assert.deepEqual(calls.trim().split('\n'), ['added bob --name Bob Brown --no-gateway --admin [running:account]', 'gateway td-bob [running:gateway]', 'mesh --join bob --raw [running:invite]']);
   assert.doesNotMatch(calls, /install/);
   assert.equal(status.state, 'done');
   assert.equal(status.step, undefined, 'a finished run names no step');
@@ -288,7 +288,7 @@ test('remove-person.sh: checks the id; a dry run changes nothing and says the ho
 const ADD_SCRIPT = path.resolve(import.meta.dirname, '../scripts/add-person.sh');
 test('add-person.sh: grants the service the home by ACL and bind (no restart), installs no engine', { skip: noJq }, () => {
   const dropins = fs.mkdtempSync(path.join(os.tmpdir(), 'td-dropin-'));
-  const dry = spawnSync('bash', [ADD_SCRIPT, 'zed-test', '--login', 'zed@example.com', '--no-gateway', '--dry-run'], {
+  const dry = spawnSync('bash', [ADD_SCRIPT, 'zed-test', '--no-gateway', '--dry-run'], {
     encoding: 'utf8',
     env: { ...process.env, SKIP_SYSTEMD: '1', TASKDESK_DROPIN_DIR: dropins },
   });
@@ -305,6 +305,13 @@ test('add-person.sh: grants the service the home by ACL and bind (no restart), i
   assert.deepEqual(fs.readdirSync(dropins), [], 'a dry run writes nothing');
 });
 
+// People join with a code (TAS-298): a Tailscale login is refused before anything changes.
+test('add-person.sh: --login is refused and says how people join now', { skip: noJq }, () => {
+  const r = spawnSync('bash', [ADD_SCRIPT, 'zed-test', '--login', 'zed@example.com', '--dry-run'], { encoding: 'utf8', env: { ...process.env, SKIP_SYSTEMD: '1' } });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr + r.stdout, /--login is gone.*Settings › Environments › Taskdesk network/);
+});
+
 // Step 4 of add-person.sh reads people.json, then writes it back with the new person. The service writes the same file
 // (a role change, a rename); one that lands in between must not be undone. A stand-in for `ss` (called while the script
 // picks the gateway port, between its read and its write) plays the service and demotes kim; the dry run prints
@@ -319,7 +326,7 @@ test('add-person.sh: a role change the service writes during step 4 is kept', { 
   const demoted = `${JSON.stringify({ people: [entry('tim', true, 7391), entry('kim', false, 7392)] }, null, 2)}\n`;
   fs.writeFileSync(path.join(dir, 'demoted.json'), demoted);
   fs.writeFileSync(path.join(bin, 'ss'), `#!/bin/sh\ncp "${path.join(dir, 'demoted.json')}" "${file}"\n`, { mode: 0o755 });
-  const dry = spawnSync('bash', [ADD_SCRIPT, 'zed-test', '--login', 'zed@example.com', '--no-gateway', '--dry-run'], {
+  const dry = spawnSync('bash', [ADD_SCRIPT, 'zed-test', '--no-gateway', '--dry-run'], {
     encoding: 'utf8',
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, SKIP_SYSTEMD: '1', TASKDESK_DROPIN_DIR: dir, TASKDESK_PEOPLE_FILE: file },
   });

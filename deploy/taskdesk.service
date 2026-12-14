@@ -1,18 +1,19 @@
 # Taskdesk on a Linux server (TASKDESK_MODE=server). Installed by scripts/install-server.sh to
-# /etc/systemd/system/taskdesk.service. The service listens on 127.0.0.1 only; `tailscale serve` puts it on the tailnet.
+# /etc/systemd/system/taskdesk.service. The service listens on 127.0.0.1 and its unix sockets only;
+# the server's Taskdesk network node (taskdesk-mesh.service) hands it its people's devices.
 #
 # Secrets go into /etc/taskdesk/env (root:root, 0600). systemd reads it as root before it drops to the taskdesk
 # user, so the user cannot read the file itself:
 #   TASKDESK_ACCOUNT_<LABEL>_TOKEN=...   from `claude setup-token`, one per Claude account (_EMAIL, _PLAN optional);
 #                                        new tasks move to the next account at a usage limit
 #   CLAUDE_CODE_OAUTH_TOKEN=...          or this one, for a single account
-#   TASKDESK_PUBLIC_HOSTS=name.tailnet.ts.net   the name `tailscale serve` forwards (Host and Origin checks)
+#   TASKDESK_PUBLIC_HOSTS=...            more names it answers on (Host and Origin checks; mesh.sh adds the network's)
 #   TASKDESK_SECRET_<NAME>=...           provider keys (OPENROUTER_API_KEY, LINEAR_API_KEY, ...)
 
 [Unit]
 Description=Taskdesk (background Claude Code agents)
 Documentation=https://github.com/taskdeskdev/taskdesk/blob/master/SETUP.md
-After=network-online.target docker.service tailscaled.service taskdesk-browser.service
+After=network-online.target docker.service taskdesk-browser.service
 Wants=network-online.target taskdesk-browser.service
 
 [Service]

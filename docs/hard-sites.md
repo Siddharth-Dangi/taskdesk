@@ -29,7 +29,7 @@ niche stay off; a server's admin can still put any site on the residential IP in
 access-denied page (Cloudflare, Akamai, HUMAN, Imperva, a plain 403) and still is after 20 seconds (Cloudflare's check
 often passes by itself or through `cfsolve.ts`). Only titles from Chrome's target events: nothing runs in the page. The
 agent tells Taskdesk what only it sees (a refused sign-in, "unusual activity", DataDome's captcha) with the tool
-`site_blocked`. The person's own pages (this machine, its network, the tailnet, `.test` names) get no card: no exit helps
+`site_blocked`. The person's own pages (this machine, its network, the Taskdesk network, `.test` names) get no card: no exit helps
 there. Each task gets one card per site and state:
 
 | State | Card | Options |

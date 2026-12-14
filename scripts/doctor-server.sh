@@ -74,7 +74,7 @@ elif [ -x "$HOME_DIR/.local/bin/claude" ]; then
     if probe "$(envval CLAUDE_CODE_OAUTH_TOKEN)"; then ok "Claude accepts CLAUDE_CODE_OAUTH_TOKEN"; else bad "CLAUDE_CODE_OAUTH_TOKEN does not work ($PROBE_ERR): claude setup-token again"; fi
   fi
 fi
-if envset TASKDESK_PUBLIC_HOSTS; then ok "TASKDESK_PUBLIC_HOSTS is set"; else warn "TASKDESK_PUBLIC_HOSTS is empty: the tailnet name will get 403 (sudoedit $ENV_FILE)"; fi
+if envset TASKDESK_PUBLIC_HOSTS; then ok "TASKDESK_PUBLIC_HOSTS is set"; else warn "TASKDESK_PUBLIC_HOSTS is empty: the server's Taskdesk network name will get 403 (sudo scripts/server/mesh.sh sets it)"; fi
 if sudo -u $USER_NAME -H gh auth status >/dev/null 2>&1; then ok "gh is signed in for $USER_NAME"; else warn "gh is not signed in for $USER_NAME: sudo -u $USER_NAME -H gh auth login"; fi
 
 echo "Service"
@@ -155,7 +155,7 @@ else
     # Chrome talks to Taskdesk over a pipe: no Chrome process may listen on any port (no DevTools on the network).
     CHROME_PORTS="$(ss -Hltnp 2>/dev/null | grep -E '"(chrome|chromium|chrome_crashpad|headless_shell)"' || true)"
     [ -z "$CHROME_PORTS" ] && ok "no Chrome process listens on a TCP port" || bad "Chrome listens on a TCP port: $CHROME_PORTS"
-    WIDE="$(ss -Hltnp 2>/dev/null | grep -E 'users:\(\("(node|chrome)' | awk '{print $4}' | grep -Ev '^(127\.0\.0\.1|\[::1\]|100\.[0-9.]+|\[fd7a:115c:a1e0:[0-9a-f:]*\]):[0-9]+$' || true)"
+    WIDE="$(ss -Hltnp 2>/dev/null | grep -E 'users:\(\("(node|chrome)' | awk '{print $4}' | grep -Ev '^(127\.0\.0\.1|\[::1\]):[0-9]+$' || true)"
     # Public on purpose: the sign-in address (mesh.sh step 5) and the published pages (pages.sh, its own service).
     SIGNIN="$(envval TASKDESK_SIGNIN_PORT)"
     case "$SIGNIN" in '' | *[!0-9]*) ;; *) WIDE="$(printf '%s\n' "$WIDE" | grep -Ev ":$SIGNIN\$" || true)" ;; esac
@@ -163,16 +163,19 @@ else
       PAGES="$(sed -n 's/^TASKDESK_PAGES_PORT=\([0-9]*\).*/\1/p' /etc/taskdesk/pages.conf | tail -1)"
       WIDE="$(printf '%s\n' "$WIDE" | grep -Ev ":${PAGES:-8443}\$" || true)"
     fi
-    [ -z "$WIDE" ] && ok "Taskdesk and Chrome listen on loopback (and the Tailscale address) only" || bad "Taskdesk or Chrome listens on: $WIDE"
+    [ -z "$WIDE" ] && ok "Taskdesk and Chrome listen on loopback only" || bad "Taskdesk or Chrome listens on: $WIDE"
   fi
   check "$(dirname "$DATA")/run is $USER_NAME 0700 (Mac browser tunnel)" "[ \"\$(stat -c '%U %a' $(dirname "$DATA")/run)\" = '$USER_NAME 700' ]" "run install-server.sh again"
 fi
 
-# The Taskdesk network (docs/mesh.md): the server's own private network. With it, Tailscale is optional.
+# The Taskdesk network (docs/mesh.md): the server's own private network, its people's only way in (TAS-298). A system
+# tailscaled this machine runs for anything else is not Taskdesk's and not checked here.
 MESH_CONTROL="$(envval TASKDESK_MESH_CONTROL)"
 MESH_SOCK=/run/taskdesk-mesh/tailscaled.sock
-if [ -n "$MESH_CONTROL" ]; then
-  echo "Taskdesk network"
+echo "Taskdesk network"
+if [ -z "$MESH_CONTROL" ]; then
+  bad "not set up: no device can reach this server. sudo scripts/server/mesh-first.sh (docs/mesh.md)"
+else
   for unit in taskdesk-headscale taskdesk-mesh; do
     if systemctl is-active -q "$unit" 2>/dev/null; then ok "$unit is running"; else bad "$unit is not running: sudo systemctl restart $unit (or sudo scripts/server/mesh.sh)"; fi
   done
@@ -181,32 +184,11 @@ if [ -n "$MESH_CONTROL" ]; then
     SERVE="$(tailscale --socket="$MESH_SOCK" serve status --json 2>/dev/null || true)"
     if printf '%s' "$SERVE" | jq -e '.TCP["22"].TCPForward // empty' >/dev/null 2>&1; then ok "SSH is served on the Taskdesk network (private way in)"
     else warn "SSH is not served on the Taskdesk network: sudo scripts/server/mesh.sh"; fi
+  elif ! have tailscale; then
+    bad "the tailscale package (the engine of the server's node) is missing: run scripts/install-server.sh again"
   else
     bad "the server's node on the Taskdesk network is not up: sudo scripts/server/mesh.sh"
   fi
-fi
-
-echo "Tailscale"
-if [ -n "$MESH_CONTROL" ] && ! { have tailscale && tailscale ip -4 >/dev/null 2>&1; }; then
-  ok "not used: devices reach this server over the Taskdesk network"
-elif ! have tailscale; then
-  warn "Tailscale is not installed"
-elif ! tailscale status >/dev/null 2>&1; then
-  warn "Tailscale is not up: sudo tailscale up --ssh"
-else
-  ok "Tailscale is up ($(tailscale ip -4 2>/dev/null | head -1))"
-  SOCK="$(envval TASKDESK_SOCKET)"
-  if [ -n "$SOCK" ]; then
-    if tailscale serve status 2>/dev/null | grep -qF "unix:$SOCK"; then ok "tailscale serve forwards to unix:$SOCK"
-    elif tailscale serve status 2>/dev/null | grep -qE "127\.0\.0\.1:$PORT"; then warn "tailscale serve forwards to $URL, not to the socket: sudo tailscale serve --bg --https=443 unix:$SOCK"
-    else warn "tailscale serve is not set: sudo tailscale serve --bg --https=443 unix:$SOCK"; fi
-  elif tailscale serve status 2>/dev/null | grep -qE "127\.0\.0\.1:$PORT|unix:"; then ok "tailscale serve forwards to Taskdesk"
-  else warn "tailscale serve is not set: sudo tailscale serve --bg --https=443 $URL"; fi
-fi
-# The release before Tailscale goes (TAS-298): a server Taskdesk still reaches over Tailscale is told to move. Remove
-# with the Tailscale code; Tailscale itself (SSH, other services) may stay on the machine.
-if have tailscale && tailscale serve status 2>/dev/null | grep -qE "unix:.*taskdesk|127\.0\.0\.1:$PORT"; then
-  warn "Taskdesk stops supporting Tailscale with the next release: let every device join the Taskdesk network (sudo taskdesk-join, or Settings › Environments › Taskdesk network)$([ -z "$MESH_CONTROL" ] && echo ", set it up first: sudo scripts/server/mesh.sh")"
 fi
 
 echo "Sockets"
@@ -218,7 +200,7 @@ for name in TASKDESK_SOCKET TASKDESK_ADMIN_SOCKET; do
   else bad "$name=$f but there is no socket (restart taskdesk; RuntimeDirectory in a drop-in?)"; fi
 done
 # A socket file nobody listens on (a test instance with the service's sockets replaced it and exited) still passes the
-# checks above, while tailscale serve gets "connection refused" (502). So: one real HTTP request over each socket.
+# checks above, while the Taskdesk network node's serve gets "connection refused" (502). So: one real HTTP request over each socket.
 # Any HTTP answer counts (TASKDESK_SOCKET answers 403 to a request that does not come from serve); none is broken.
 for name in TASKDESK_SOCKET TASKDESK_ADMIN_SOCKET; do
   f="$(envval "$name")"
@@ -288,7 +270,7 @@ if have ufw && ufw status 2>/dev/null | grep -q '^Status: active'; then
   # Public = a rule from Anywhere. A rule limited to some addresses (an admin's fixed IP) is not public.
   SSH_RULES="$(ufw status 2>/dev/null | grep -E '^22(/tcp)?( \(v6\))?[[:space:]]+ALLOW')"
   SSH_FROM="$(echo "$SSH_RULES" | grep -v 'Anywhere' | sed 's/[[:space:]]*#.*//' | awk '{print $NF}' | sort -u | tr '\n' ' ')"
-  if echo "$SSH_RULES" | grep -q 'Anywhere'; then warn "public SSH (22) is open: harden.sh --lockdown once SSH over Tailscale works"
+  if echo "$SSH_RULES" | grep -q 'Anywhere'; then warn "public SSH (22) is open: harden.sh --lockdown once SSH over the Taskdesk network works"
   elif [ -n "${SSH_FROM// /}" ]; then ok "no public SSH rule (22 only from ${SSH_FROM% })"
   else ok "no public SSH rule"; fi
 else

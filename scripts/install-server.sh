@@ -6,11 +6,17 @@
 # Safe to run again at any time. Updates come by themselves afterwards: it sets up a timer that runs
 # scripts/update-server.sh --auto every 5 minutes, and admins update from the app (⇧U); TASKDESK_AUTO_UPDATE=0 keeps
 # it off. It installs the tools (git, ffmpeg, Node 22, pnpm, Claude Code, gh, Docker CE, Playwright's system
-# libraries, Google Chrome for the server browser, Tailscale), creates the user `taskdesk` and /srv/taskdesk, copies
-# this checkout to /srv/taskdesk/app, builds it and installs the systemd unit deploy/taskdesk.service. It never signs in anywhere: `tailscale up`, the Claude token, `gh auth login` and
-# `tailscale serve` are printed at the end as steps for you.
+# libraries, Google Chrome for the server browser, and the `tailscale` package as the engine of the server's own
+# Taskdesk network node), creates the user `taskdesk` and /srv/taskdesk, copies this checkout to /srv/taskdesk/app,
+# builds it and installs the systemd unit deploy/taskdesk.service. It never signs in anywhere: the Taskdesk network
+# (scripts/server/mesh-first.sh), the Claude token and `gh auth login` are printed at the end as steps for you.
 #
-# Skip parts with SKIP_DOCKER=1, SKIP_TAILSCALE=1 or SKIP_SYSTEMD=1 (for example in a container without systemd).
+# The `tailscale` package is only the engine of the Taskdesk network node (taskdesk-mesh.service runs /usr/sbin/tailscaled
+# in userspace, scripts/server/mesh.sh). Tailscale as a way in is gone (TAS-298): the install never signs in, never
+# keeps the system `tailscaled` it just installed running, and a system `tailscaled` that already ran here (for
+# anything else) is left exactly as it is.
+#
+# Skip parts with SKIP_DOCKER=1, SKIP_MESH_ENGINE=1 or SKIP_SYSTEMD=1 (for example in a container without systemd).
 #
 # TASKDESK_MULTIPLAYER=1 sets up several people (each person's agents run as their own td-* user through sudo and the
 # root wrapper taskdesk-as): it installs the wrapper (deploy/taskdesk-as → /usr/local/libexec/taskdesk-as), its
@@ -20,14 +26,15 @@
 # installs keep NoNewPrivileges=yes. People are added with scripts/add-person.sh.
 #
 # The service also listens on two unix sockets in /run/taskdesk (written into /etc/taskdesk/env once, unless set):
-# TASKDESK_SOCKET=/run/taskdesk/http.sock for `tailscale serve` (the only way in for several people, and it keeps
+# TASKDESK_SOCKET=/run/taskdesk/http.sock for the Taskdesk network node's serve (the only way in for several people, and it keeps
 # other local users from acting as the owner) and TASKDESK_ADMIN_SOCKET=/run/taskdesk/admin.sock for the server's own
 # scripts (doctor-server.sh). TASKDESK_SOCKETS=0 leaves the env file alone.
 #
 # Optional server pieces (off by default; each is its own script in scripts/server/, which you can also run alone, with
 # --dry-run to see what it would change):
 #   WITH_HARDEN=1       scripts/server/harden.sh: automatic updates, journald cap, sysctl, swap, SSH keys only, ufw
-#                       (closing public SSH is a separate step: harden.sh --lockdown, after Tailscale works)
+#                       (closing public SSH is a separate step: harden.sh --lockdown, once SSH over the Taskdesk
+#                       network works)
 #   WITH_LIMITS=1       scripts/server/limits.sh: memory ceilings for Taskdesk, the agents, Docker and each person
 #   WITH_AUTO_REBOOT=1  scripts/server/auto-reboot.sh: reboots for updates in a quiet window, never while agents work
 #   WITH_BACKUP=1       scripts/server/backup.sh: daily restic backup to a bucket (configured in /etc/taskdesk/backup.env)
@@ -63,6 +70,15 @@ step() { printf '\n%s\n' "$1"; }
 as_user() { sudo -u "$USER_NAME" -H env PATH="$HOME_DIR/.local/bin:/usr/local/bin:/usr/bin:/bin" ELECTRON_SKIP_BINARY_DOWNLOAD=1 "$@"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 systemd_up() { [ "${SKIP_SYSTEMD:-0}" != 1 ] && [ -d /run/systemd/system ]; }
+# compat:mesh-engine (scripts/install-server-skip.test.mjs runs this block)
+# SKIP_MESH_ENGINE=1 leaves out the tailscale package (the Taskdesk network node's engine). Its old name SKIP_TAILSCALE=1
+# keeps working until 2027-03-31 (TAS-298); after that date it no longer counts: then delete it here and in the test.
+mesh_engine_skipped() {
+  [ "${SKIP_MESH_ENGINE:-0}" = 1 ] && return 0
+  [ "${SKIP_TAILSCALE:-0}" = 1 ] && [ "${TASKDESK_COMPAT_TODAY:-$(date -u +%Y%m%d)}" -le 20270331 ] && return 0
+  return 1
+}
+# compat:mesh-engine end
 # user_dir MODE PATH...: a folder the service user owns, made as root without following a link. The service user can
 # put a link where such a folder (or a folder above it) should be; `install -d -o` would then chown the link's target
 # (e.g. /etc) to them. So: work from inside the parent (cd -P, the parent must be no link either), leave a link in the
@@ -218,7 +234,7 @@ bg_stop() { local p; for p in "${JOB_PID[@]}"; do kill_tree "$p"; done; rm -rf "
 trap bg_stop EXIT
 
 step "System packages"
-# Every apt repository that is missing goes in first (NodeSource, GitHub CLI, Docker, Tailscale), then one
+# Every apt repository that is missing goes in first (NodeSource, GitHub CLI, Docker, the mesh engine), then one
 # `apt-get update` and one `apt-get install` for everything: each repository used to bring its own update and install.
 # --no-install-recommends leaves out desktop extras (video drivers, GTK themes, man pages); the recommends the tools
 # here use are named: xauth, xfonts-base and libgl1-mesa-dri for Xvfb, openssh-client and less for git, pigz and
@@ -256,10 +272,10 @@ if [ "${SKIP_DOCKER:-0}" != 1 ] && ! have docker; then
   PKGS+=(docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin pigz xz-utils)
   DOCKER_NEW=1
 fi
-# Tailscale's own repository, the way its install script sets it up on Ubuntu and Debian; anything else (or a release
-# Tailscale has no repository for yet) runs that script in the Tailscale step below.
+# The mesh engine (the tailscale package) from Tailscale's own repository, the way its install script sets it up on
+# Ubuntu and Debian; anything else (or a release Tailscale has no repository for yet) runs that script in the step below.
 TS_NEW=0
-if [ "${SKIP_TAILSCALE:-0}" != 1 ] && ! have tailscale; then
+if ! mesh_engine_skipped && ! have tailscale; then
   TS_NEW=script
   case "${ID:-}" in ubuntu | debian)
     if [ -n "${VERSION_CODENAME:-}" ] \
@@ -311,20 +327,21 @@ else
 fi
 getent group docker >/dev/null || groupadd docker
 
-step "Tailscale"
-if [ "${SKIP_TAILSCALE:-0}" = 1 ]; then
-  warn "skipped (SKIP_TAILSCALE=1)"
-elif [ "$TS_NEW" = script ]; then
-  TS_LOG="$(mktemp)"
-  wait_apt
-  curl -fsSL https://tailscale.com/install.sh | sh >"$TS_LOG" 2>&1 || { cat "$TS_LOG"; fail "Tailscale did not install."; }
-  rm -f "$TS_LOG"
-  ok "Tailscale installed (not signed in: see the steps at the end)"
-elif [ "$TS_NEW" = apt ]; then
-  if systemd_up; then systemctl enable --now tailscaled >/dev/null 2>&1 || true; fi
-  ok "Tailscale installed (not signed in: see the steps at the end)"
+step "Taskdesk network engine"
+# A package installed here starts the system tailscaled by itself (its postinst, or Tailscale's script): Taskdesk does
+# not use it (its node is taskdesk-mesh.service), so a freshly installed one is stopped and disabled again. A tailscaled
+# that was already on this machine before (TS_NEW=0: used for anything else) is never touched.
+if mesh_engine_skipped; then
+  warn "skipped (SKIP_MESH_ENGINE=1): the Taskdesk network (scripts/server/mesh.sh) needs it"
 else
-  ok "Tailscale $(tailscale version 2>/dev/null | head -1)"
+  if [ "$TS_NEW" = script ]; then
+    TS_LOG="$(mktemp)"
+    wait_apt
+    curl -fsSL https://tailscale.com/install.sh | sh >"$TS_LOG" 2>&1 || { cat "$TS_LOG"; fail "The Taskdesk network's engine (the tailscale package) did not install."; }
+    rm -f "$TS_LOG"
+  fi
+  if [ "$TS_NEW" != 0 ] && systemd_up; then systemctl disable --now tailscaled >/dev/null 2>&1 || true; fi
+  ok "tailscale $(tailscale version 2>/dev/null | head -1) (the Taskdesk network node's engine; no sign-in)"
 fi
 
 step "needrestart"
@@ -364,7 +381,8 @@ if [ ! -f "$ENV_FILE" ]; then
 # TASKDESK_ACCOUNT_PERSONAL_TOKEN=
 # TASKDESK_ACCOUNTS=WORK,PERSONAL   (optional order, commas or spaces, any case; else alphabetical)
 # With only one account, CLAUDE_CODE_OAUTH_TOKEN= works too.
-# The name `tailscale serve` forwards, for example taskdesk.example-tailnet.ts.net (comma list):
+# More names the service answers on besides localhost (comma list); scripts/server/mesh.sh adds the server's Taskdesk
+# network name:
 TASKDESK_PUBLIC_HOSTS=
 # The server browser (⇧B): Chrome with saved sign-ins for agents and the live view. On by default.
 # TASKDESK_BROWSER=off                  (no server browser)
@@ -618,7 +636,7 @@ fi
 
 step "Service"
 install -m 0644 "$APP/deploy/taskdesk.service" "$UNIT"
-# The unix sockets (TASKDESK_SOCKET for tailscale serve, TASKDESK_ADMIN_SOCKET for scripts). Set once; a value already
+# The unix sockets (TASKDESK_SOCKET for the Taskdesk network node's serve, TASKDESK_ADMIN_SOCKET for scripts). Set once; a value already
 # in the env file stays. The service makes them in /run/taskdesk (RuntimeDirectory, below).
 SOCK_DIR=/run/taskdesk
 if [ "${TASKDESK_SOCKETS:-1}" != 0 ]; then
@@ -916,34 +934,27 @@ fi
 step "Installed server commands"
 "$APP/scripts/server/refresh-commands.sh" 2>&1 | sed 's/^/  /' || warn "scripts/server/refresh-commands.sh failed (see above)"
 
-TS_NAME=""
-if have tailscale; then TS_NAME="$( (tailscale status --json 2>/dev/null || true) | jq -r '.Self.DNSName // empty' 2>/dev/null | sed 's/\.$//' || true)"; fi
-
 step "Left for you"
 cat <<STEPS
-  Steps 1, 3 and 4 (and you as the first person) in one go: sudo $APP/scripts/server/tailnet.sh
-  1. Join the tailnet (opens a sign-in link; Tailscale SSH lets you close public SSH later):
-       sudo tailscale up --ssh
+  1. The Taskdesk network (your devices' only way in; Headscale on 443/tcp and 3478/udp of this server), you as the
+     first person and an invite link with a QR code for the desktop or phone app:
+       sudo $APP/scripts/server/mesh-first.sh
+     A new invite link any time: sudo taskdesk-join
   2. A Claude token per Claude account (sign in to that account in the browser it opens; the token is shown once):
        sudo -u $USER_NAME -H $HOME_DIR/.local/bin/claude setup-token
      then put each into $ENV_FILE as TASKDESK_ACCOUNT_<LABEL>_TOKEN=... (and _EMAIL=, _PLAN=):
        sudoedit $ENV_FILE
-  3. The tailnet name into $ENV_FILE as TASKDESK_PUBLIC_HOSTS=${TS_NAME:-<this machine>.<tailnet>.ts.net}
-     and restart: sudo systemctl restart taskdesk
-  4. Put the web UI on the tailnet (HTTPS, tailnet only), to the service's unix socket:
-       sudo tailscale serve --bg --https=443 unix:$SOCK_DIR/http.sock
-     (only with TASKDESK_SOCKETS=0, single-user: http://127.0.0.1:$PORT)
-     Open https://${TS_NAME:-<this machine>.<tailnet>.ts.net}/ from a device in the tailnet.
-  5. GitHub for the agents (a fine-grained token for the repos they may change):
+  3. GitHub for the agents (a fine-grained token for the repos they may change):
        sudo -u $USER_NAME -H gh auth login
-  6. Check everything:
+  4. Check everything:
        sudo $APP/scripts/doctor-server.sh
-  7. Optional, the phone app for iPhone or Android (after step 1; or ⇧I in the web UI):
-       sudo -u $USER_NAME -H $APP/scripts/mobile-pair.sh
-  8. The server browser is on: open Taskdesk, press ⇧B (live view) and sign in where the agents need a login.
-     Passkey sites: sign in on the Mac's Taskdesk Chrome and use "Send login to server" there (SETUP.md).
-  9. Several people: run this once more with TASKDESK_MULTIPLAYER=1, then for each person
-       sudo $APP/scripts/add-person.sh <id> --login <their Tailscale login> [--admin]
- 10. Optional (SETUP.md, "Server"): scripts/server/harden.sh (then --lockdown once SSH over Tailscale works),
+  5. Optional, the phone app for iPhone or Android: make a phone code in Settings › Environments › Taskdesk network on a
+     device that is in already.
+  6. The server browser is on: open Taskdesk, press ⇧B (live view) and sign in where the agents need a login.
+     Passkey sites: sign in on your computer's Taskdesk Chrome and use "Send login to server" there (SETUP.md).
+  7. Several people: run this once more with TASKDESK_MULTIPLAYER=1, then for each person
+       sudo $APP/scripts/add-person.sh <id> [--admin]
+     and give them an invite link: sudo taskdesk-join <id>
+  8. Optional (SETUP.md, "Server"): scripts/server/harden.sh (then --lockdown once SSH over the Taskdesk network works),
      limits.sh, auto-reboot.sh, backup.sh, browser-exit.sh.
 STEPS

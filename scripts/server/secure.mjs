@@ -59,7 +59,7 @@ export function parseUfw(text) {
 }
 
 const isLoopback = (a) => /^127\./.test(a) || a === '::1' || a === 'localhost';
-/** The tailnet and the Taskdesk network both use Tailscale's ranges: 100.64.0.0/10 and fd7a:115c:a1e0::/48. */
+/** The Taskdesk network's addresses (its Headscale hands out 100.64.0.0/10 and fd7a:115c:a1e0::/48): never from the internet. */
 const isPrivateNet = (a) => {
   const m = /^100\.(\d+)\./.exec(a);
   if (m && Number(m[1]) >= 64 && Number(m[1]) <= 127) return true;

@@ -6,7 +6,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PORT="${1:-5297}"
-HOST_NAME=td-smoke.example.ts.net
+HOST_NAME=td-smoke.example.com
 DATA="$(mktemp -d)"
 LOG="$DATA/service.log"
 URL="http://127.0.0.1:$PORT"

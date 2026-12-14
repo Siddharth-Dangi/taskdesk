@@ -85,13 +85,13 @@ Each person is set up with `sudo scripts/person-gateway.sh td-<person>` (`add-pe
 
 - settings from an older layout move to `~/.config/taskdesk` (`taskdesk _migrate`);
 - `~/.local/bin/taskdesk` points to the kit;
-- `taskdesk-gateway@td-<person>` is on once the person has a `gateway.json` (from `export-to`). A gateway on a server with only the Taskdesk network listens on `127.0.0.1` at once; on a server still running Tailscale it waits up to 5 minutes for a Tailscale address before it listens (while it runs and waits, the script says it is starting instead of failing; `hasTailscale`).
+- `taskdesk-gateway@td-<person>` is on once the person has a `gateway.json` (from `export-to`); it listens on `127.0.0.1` at once (no wait for a network address).
 
 On a single-person server the agents run as the service's own user `taskdesk` and use its gateway. Once `/home/taskdesk/.config/taskdesk/gateway.json` exists, every deploy runs the same script for that user, so `taskdesk-gateway@taskdesk` is enabled and comes back after a restart or a reboot.
 
 ## The gateway
 
-`taskdesk gateway serve` (lib/gateway.mjs, no dependencies) serves `http://<server>:<port>/u/<person>/mcp/<connector>` as a streamable-HTTP MCP server, for each connector of that person:
+`taskdesk gateway serve` (lib/gateway.mjs, no dependencies) serves `http://127.0.0.1:<port>/u/<person>/mcp/<connector>` as a streamable-HTTP MCP server, for each connector of that person:
 
 | Connector | On the server |
 |---|---|
@@ -101,11 +101,11 @@ On a single-person server the agents run as the service's own user `taskdesk` an
 
 **Port:** `--port`, else `TASKDESK_KIT_GATEWAY_PORT` (e.g. in `~/.config/taskdesk/gateway.env`, which the template unit reads), else `port` in `~/.config/taskdesk/gateway.json`, else 7391.
 
-**Access:** it listens on `127.0.0.1` only (on a server still running Tailscale also on its Tailscale address, 100.64.0.0/10), never on a public address; check with `ss -ltn 'sport = :<port>'`. The computer reaches it through Taskdesk itself, over the Taskdesk network: `http://127.0.0.1:<the desktop app's proxy port>/gateway/u/<person>/…` (`server/gatewayroute.ts` forwards only `/u/<person>/connectors` and `/u/<person>/mcp/<name>`, only for the person the request comes from, to their port in `people.json`, or `TASKDESK_KIT_GATEWAY_PORT`/7391 on a server of one person). Every request needs `Authorization: Bearer <that person's TASKDESK_KIT_GATEWAY_TOKEN>`; a wrong key, an unknown person and a wrong path all get the same 403. `/health` answers without a key and says nothing else.
+**Access:** it listens on `127.0.0.1` only, never on a network address; check with `ss -ltn 'sport = :<port>'`. A computer reaches it through Taskdesk itself, over the desktop app's proxy on the Taskdesk network: `http://127.0.0.1:<the desktop app's proxy port>/gateway/u/<person>/…` (`server/gatewayroute.ts` forwards only `/u/<person>/connectors` and `/u/<person>/mcp/<name>`, only for the person the request comes from, to their port in `people.json`, or `TASKDESK_KIT_GATEWAY_PORT`/7391 on a server of one person). Every request needs `Authorization: Bearer <that person's TASKDESK_KIT_GATEWAY_TOKEN>`; a wrong key, an unknown person and a wrong path all get the same 403. `/health` answers without a key and says nothing else.
 
 ## The Mac in server mode
 
-`taskdesk use-server myserver [--person p] [--port n]` (or `export-to … --use-server`) checks that the gateway answers with this computer's key, then registers every connector in Claude Code as `http` to the gateway, with `taskdesk headers <name>` as `headersHelper` (it prints the bearer key from the Keychain). With the server's name on the Taskdesk network (`use-server td-alice@taskdesk.mesh.internal`) the gateway is the desktop app's proxy (a computer still on Tailscale keeps the server's Tailscale address until it moves), `http://127.0.0.1:<port>/gateway/u/<person>`, and `taskdesk headers` adds the proxy's secret (`X-Taskdesk-Net`) from the running app at each connect; the connectors work while the desktop app runs, and with the app closed `taskdesk headers` fails rather than send the key to that loopback port. `~/.config/taskdesk/server.json` remembers it, so `apply` and setup keep it that way. This covers the terminal, the desktop app's Code sessions and Taskdesk on the Mac: they all read `~/.claude.json`. Restart open sessions and the desktop app after the switch; a session that was already running keeps its old connection until then.
+`taskdesk use-server myserver [--person p]` (or `export-to … --use-server`) checks that the gateway answers with this computer's key, then registers every connector in Claude Code as `http` to the gateway, with `taskdesk headers <name>` as `headersHelper` (it prints the bearer key from the Keychain). The server is named by its Taskdesk network name (`use-server td-alice@taskdesk.mesh.internal`), and the gateway is the desktop app's proxy, `http://127.0.0.1:<port>/gateway/u/<person>`, and `taskdesk headers` adds the proxy's secret (`X-Taskdesk-Net`) from the running app at each connect; the connectors work while the desktop app runs, and with the app closed `taskdesk headers` fails rather than send the key to that loopback port. `~/.config/taskdesk/server.json` remembers it, so `apply` and setup keep it that way. This covers the terminal, the desktop app's Code sessions and Taskdesk on this computer: they all read `~/.claude.json`. (`--port`, once the gateway's port over Tailscale, does nothing any more: older scripts may still pass it, and it is accepted and ignored until 2027-03-31.) Restart open sessions and the desktop app after the switch; a session that was already running keeps its old connection until then.
 
 Connectors that drive the Mac itself (`chrome-devtools` to the Mac's Chrome, `cua-driver` to its apps; recipe field `thisMachine`) never switch: they stay local on the Mac, also in server mode.
 

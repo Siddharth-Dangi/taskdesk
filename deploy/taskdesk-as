@@ -444,7 +444,7 @@ case "$mode" in agy|acp-*) agent_secrets=1 ;; esac
 # own (one per box, so boxes cannot see or signal each other), the system's programs, the internet. Nothing of the
 # person and nothing of this server: /home, /root, /opt, /srv, /var, /run, /usr/local and /etc are empty but for a
 # list of system files; passwd, group, hosts and hostname are the box's own; other users' processes are hidden;
-# localhost (Taskdesk, the connector gateway), the private ranges and the tailnet cannot be reached (the DNS stub
+# localhost (Taskdesk, the connector gateway), the private ranges and the Taskdesk network cannot be reached (the DNS stub
 # can). Also for people with general sudo. The person only says whose Claude Code version runs in it (a root-owned
 # copy; the person's own file is never mounted, its path would show in the box).
 if [ "$incognito" = 1 ]; then

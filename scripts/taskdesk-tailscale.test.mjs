@@ -94,7 +94,7 @@ function runShim(args, extraEnv = {}) {
   return { ...res, calls };
 }
 
-test('whois skips system tailscale when the system socket does not exist', () => {
+test('whois asks only the Taskdesk network node', () => {
   const r = runShim(['whois', '--json', '100.64.0.10'], {
     FAKE_MESH_WHOIS: '{"Node":{"ID":1}}',
     FAKE_SYS_WHOIS: '{"Node":{"ID":2}}',
@@ -105,7 +105,7 @@ test('whois skips system tailscale when the system socket does not exist', () =>
   assert.match(r.calls[0], /^--socket=\/run\/taskdesk-mesh\/tailscaled\.sock whois/);
 });
 
-test('non-whois commands skip system tailscale when the system socket does not exist', () => {
+test('other commands go to the Taskdesk network node too', () => {
   const r = runShim(['ip', '-4'], { FAKE_SYS_UP: '1' });
   assert.equal(r.status, 0);
   assert.equal(r.stdout.trim(), 'mesh-ip');
@@ -113,38 +113,25 @@ test('non-whois commands skip system tailscale when the system socket does not e
   assert.match(r.calls[0], /^--socket=\/run\/taskdesk-mesh\/tailscaled\.sock ip -4$/);
 });
 
-test('whois asks both networks when the system socket exists and fails closed if both know the address', async () => {
-  const sysSock = await makeUnixSocket('sys-both.sock');
-  const r = runShim(['whois', '--json', '100.64.0.10'], {
-    TASKDESK_SYSTEM_TAILSCALE_SOCKET: sysSock,
-    FAKE_MESH_WHOIS: '{"Node":{"ID":1}}',
-    FAKE_SYS_WHOIS: '{"Node":{"ID":2}}',
-  });
-  assert.equal(r.status, 1);
-  assert.match(r.stderr, /both networks/);
-  assert.equal(r.calls.length, 2);
-});
-
-test('whois returns system answer when system socket exists and only system knows the address', async () => {
+// A system Tailscale up on the same machine (used for anything else) is never asked: an address only it knows names
+// no one of this server, and a running system daemon never takes over the other commands.
+test('a running system Tailscale is never asked: whois of an address only it knows fails closed', async () => {
   const sysSock = await makeUnixSocket('sys-only.sock');
   const r = runShim(['whois', '--json', '100.64.0.11'], {
     TASKDESK_SYSTEM_TAILSCALE_SOCKET: sysSock,
     FAKE_SYS_WHOIS: '{"Node":{"ID":2}}',
-  });
-  assert.equal(r.status, 0);
-  assert.equal(r.stdout.trim(), '{"Node":{"ID":2}}');
-  assert.equal(r.calls.length, 2);
-});
-
-test('non-whois commands use system tailscale when its socket exists and status succeeds', async () => {
-  const sysSock = await makeUnixSocket('sys-up.sock');
-  const r = runShim(['ip', '-4'], {
-    TASKDESK_SYSTEM_TAILSCALE_SOCKET: sysSock,
     FAKE_SYS_UP: '1',
   });
+  assert.equal(r.status, 1);
+  assert.equal(r.stdout.trim(), '');
+  assert.equal(r.calls.length, 1);
+  assert.ok(!r.calls.some((c) => c.includes(sysSock)), 'the system socket is never used');
+});
+
+test('a running system Tailscale does not take over other commands', async () => {
+  const sysSock = await makeUnixSocket('sys-up.sock');
+  const r = runShim(['ip', '-4'], { TASKDESK_SYSTEM_TAILSCALE_SOCKET: sysSock, FAKE_SYS_UP: '1' });
   assert.equal(r.status, 0);
-  assert.equal(r.stdout.trim(), 'sys-ip');
-  assert.equal(r.calls.length, 2);
-  assert.match(r.calls[0], new RegExp(`^--socket=${sysSock.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} status$`));
-  assert.match(r.calls[1], new RegExp(`^--socket=${sysSock.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} ip -4$`));
+  assert.equal(r.stdout.trim(), 'mesh-ip');
+  assert.deepEqual(r.calls, ['--socket=/run/taskdesk-mesh/tailscaled.sock ip -4']);
 });

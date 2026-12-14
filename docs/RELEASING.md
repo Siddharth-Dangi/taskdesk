@@ -374,9 +374,11 @@ Use a disposable Ubuntu 24.04 VM with systemd for the upgrade check in the relea
 ```sh
 sudo git clone https://github.com/taskdeskdev/taskdesk.git /opt/taskdesk-deploy
 sudo git -C /opt/taskdesk-deploy checkout --detach v0.3.2
-sudo env TASKDESK_AUTO_UPDATE=0 SKIP_DOCKER=1 SKIP_TAILSCALE=1 WITH_DICTATION=0 \
+sudo env TASKDESK_AUTO_UPDATE=0 SKIP_DOCKER=1 SKIP_MESH_ENGINE=1 SKIP_TAILSCALE=1 WITH_DICTATION=0 \
   /opt/taskdesk-deploy/scripts/install-server.sh
 ```
+
+(`SKIP_MESH_ENGINE` is the newer name; releases before it read `SKIP_TAILSCALE`, which newer ones accept until 2027-03-31.)
 
 From a separate checkout containing the smoke test, pass the installed tag and the candidate tag or commit. If the candidate has just been published, fetch it into `/opt/taskdesk-deploy` first. For subsequent releases, use the previous stable tag in place of `v0.3.2`.
 

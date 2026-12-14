@@ -1,26 +1,7 @@
 #!/bin/sh
-# The `tailscale` Taskdesk asks (TASKDESK_TAILSCALE_BIN, set by scripts/server/mesh.sh): on a server with the Taskdesk
-# network both its node (/run/taskdesk-mesh) and the system's own Tailscale may be up.
-#   whois <ip>: the network that knows the address answers; an address both know is refused (fail closed: the two
-#               pick their addresses from the same range).
-#   ip, status: the system Tailscale while it runs, else the Taskdesk network's node.
-# The system Tailscale is asked only when its socket is there. Without it the plain CLI still waits about 5 s for a
-# daemon (it sees the Taskdesk network's tailscaled and waits for the system unit), which made every whois slower
-# than the service's 5 s limit: the computer's channel was refused as "Unknown device" (HTTP 403) for minutes.
+# The `tailscale` Taskdesk asks (TASKDESK_TAILSCALE_BIN, set by scripts/server/mesh.sh): only the Taskdesk network's own
+# node (/run/taskdesk-mesh). A system Tailscale this machine may run for anything else is never asked (TAS-298): an
+# address it knows names no one here, so whois fails closed for it. Every command goes to the node's socket, so the
+# plain CLI never waits for a system daemon (that wait made whois slower than the service's 5 s limit).
 MESH_SOCK="${TASKDESK_MESH_TAILSCALE_SOCKET:-/run/taskdesk-mesh/tailscaled.sock}"
-SYS_SOCK="${TASKDESK_SYSTEM_TAILSCALE_SOCKET:-/var/run/tailscale/tailscaled.sock}"
-sys_there() { [ -S "$SYS_SOCK" ]; }
-sys_up() { sys_there && tailscale --socket="$SYS_SOCK" status >/dev/null 2>&1; }
-case "${1:-}" in
-  whois)
-    a="$(tailscale --socket="$MESH_SOCK" "$@" 2>/dev/null)"; ra=$?
-    rb=1
-    if sys_there; then b="$(tailscale --socket="$SYS_SOCK" "$@" 2>/dev/null)"; rb=$?; fi
-    if [ "$ra" = 0 ] && [ "$rb" = 0 ]; then echo "taskdesk-tailscale: the address is on both networks" >&2; exit 1; fi
-    if [ "$ra" = 0 ]; then printf '%s\n' "$a"; exit 0; fi
-    if [ "$rb" = 0 ]; then printf '%s\n' "$b"; exit 0; fi
-    exit 1 ;;
-  *)
-    if sys_up; then exec tailscale --socket="$SYS_SOCK" "$@"; fi
-    exec tailscale --socket="$MESH_SOCK" "$@" ;;
-esac
+exec tailscale --socket="$MESH_SOCK" "$@"

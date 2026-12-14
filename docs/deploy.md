@@ -74,7 +74,7 @@ App by default; for production, register your own app first and set it in Settin
 A code is good for one device for 30 minutes. Every SSH login shows a fresh one until your first device is connected, and
 `sudo taskdesk-join` makes one any time. Your next devices: Settings › Environments › Taskdesk network in the app (C a computer, P a
 phone). Someone else connects as their own person:
-`sudo /srv/taskdesk/app/scripts/add-person.sh <id> --login <id>@taskdesk.invalid`, then `sudo taskdesk-join <id>`
+`sudo /srv/taskdesk/app/scripts/add-person.sh <id>`, then `sudo taskdesk-join <id>`
 ([SETUP.md](../SETUP.md), "Several people"). An admin can also do this in the app: Settings › Team (their name) shows the
 invite link at the end; the ⋯ menu of a person's row there changes their role
 or removes them from the server (`scripts/remove-person.sh` by hand).
@@ -267,9 +267,9 @@ days; after many reinstalls on one IP the install takes `<the IP>.nip.io` by its
 
 ## A server set up on Tailscale
 
-A server set up on a tailnet before gets the Taskdesk network with `sudo /opt/taskdesk-deploy/scripts/server/mesh.sh`;
-`sudo taskdesk-join <id>` then makes each person's invite link. Devices still on Tailscale see a banner and move to the
-Taskdesk network.
+Taskdesk no longer supports Tailscale as a way in. A server set up on a tailnet before gets the Taskdesk network with
+`sudo /opt/taskdesk-deploy/scripts/server/mesh.sh`; `sudo taskdesk-join <id>` then makes each person's invite link, and
+every device joins with it. The machine's own `tailscaled` stays as it is: Taskdesk never stops, changes or removes it.
 
 ## What the install does
 

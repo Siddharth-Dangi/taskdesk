@@ -55,21 +55,8 @@ if ! systemctl is-active -q "taskdesk-gateway@$U"; then
     && warn "another process already serves 127.0.0.1:$port: taskdesk-gateway@$U takes over once it ends"
   systemctl start "taskdesk-gateway@$U"
 fi
-restarts="$(systemctl show -p NRestarts --value "taskdesk-gateway@$U" 2>/dev/null || true)"
+# The gateway listens on 127.0.0.1 at once (serveWhenReady in kit/lib/gateway.mjs); give it a few seconds to start.
 for _ in $(seq 1 30); do curl -fsS -o /dev/null "http://127.0.0.1:$port/health" 2>/dev/null && break; sleep 0.5; done
-# A gateway waits up to 5 minutes for a Tailscale address before it listens (serveWhenReady in kit/lib/gateway.mjs);
-# a fresh server has none (#1092). Running without a restart since and started less than 5.5 minutes ago: still
-# starting, not broken.
-if ! curl -fsS -o /dev/null "http://127.0.0.1:$port/health" 2>/dev/null \
-  && systemctl is-active -q "taskdesk-gateway@$U" \
-  && [ "$(systemctl show -p NRestarts --value "taskdesk-gateway@$U" 2>/dev/null || true)" = "$restarts" ]; then
-  since="$(systemctl show -p ActiveEnterTimestampMonotonic --value "taskdesk-gateway@$U" 2>/dev/null || echo 0)"
-  now="$(cut -d' ' -f1 /proc/uptime | tr -d .)0000" # seconds with 2 decimals → microseconds
-  if [ "${since:-0}" -gt 0 ] && [ $(( (now - since) / 1000000 )) -lt 330 ]; then
-    ok "taskdesk-gateway@$U is starting: it waits up to 5 minutes for a Tailscale address, then serves on 127.0.0.1:$port"
-    exit 0
-  fi
-fi
 curl -fsS -o /dev/null "http://127.0.0.1:$port/health" || fail "taskdesk-gateway@$U does not answer on $port: journalctl -u taskdesk-gateway@$U -n 30"
 systemctl is-active -q "taskdesk-gateway@$U" \
   || warn "taskdesk-gateway@$U is not running yet (another process serves the port): journalctl -u taskdesk-gateway@$U -n 30"

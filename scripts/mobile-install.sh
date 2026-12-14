@@ -6,19 +6,12 @@
 # TASKDESK_TEAM: your Apple developer team id (default: the team of the first "Apple Development" certificate).
 # TASKDESK_BUNDLE_ID: the app's bundle id (default dev.taskdesk.mobile). Set it to update an app that was installed
 #   under another id; a new id installs a second app next to the old one, which has to be paired again.
-# TASKDESK_PAIR: what happens after the install:
-#   local (default)          pair with the Taskdesk on this Mac (mobile-pair.sh)
-#   skip                     keep the pairing the app already has (e.g. with a Taskdesk server)
-#   taskdesk://pair?…        pair with this link (from the server's mobile-pair.sh); it holds the token, keep it private
-#   taskdesk://join?…        a server on the Taskdesk network (docs/mesh.md): its phone invite link (⇧I, or Settings ›
-#                            Places › Taskdesk network › Add a phone); joins and pairs, no Tailscale on the phone
-# TASKDESK_OTA: install over the air from a Taskdesk server instead of by cable or Wi-Fi from this Mac:
-#   ssh-host:/dir (e.g. myserver:/srv/ota/alice). The script builds here, copies the app, manifest.plist and index.html
-#   there with scp, and prints the page to open in Safari on the iPhone ("Install"). The dir must be served over
-#   HTTPS on the tailnet (tailscale serve); TASKDESK_OTA_URL is its address (e.g. https://myserver.tailXXXX.ts.net/ota/alice).
-#   The iPhone needs only Tailscale, not this Mac's Wi-Fi; it must be in the app's provisioning profile (one cable
-#   install registers it). The pairing stays. A server with only the Taskdesk network: Safari cannot open it (that
-#   network lives inside the app), so serve the dir on a public HTTPS name (a reverse proxy) or use TestFlight.
+# TASKDESK_PAIR: what happens after the install (the phone app needs a Taskdesk server, TAS-298):
+#   skip (default)           keep the pairing the app already has
+#   taskdesk://join?…        a phone code of a server's Taskdesk network (docs/mesh.md; ⇧I, or Settings › Environments ›
+#                            Taskdesk network › Add a phone): joins and pairs; it holds a key, keep it private
+#   (`local` from older setups means skip now; old taskdesk://pair links are refused)
+# Installs over the air (TASKDESK_OTA) are gone with Tailscale: a phone away from this Mac gets the app from TestFlight.
 # TASKDESK_PUSH: auto (default) tries a build with push notifications first and builds without when the team cannot
 #   sign them (a free Apple ID); off builds without push at once. Push also needs an APNs key on the Taskdesk side
 #   (scripts/push-key.sh) and TASKDESK_APNS_TOPIC=<your bundle id> there. docs/iphone.md has the whole guide.
@@ -28,21 +21,24 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CONF="${TASKDESK_DATA:-$HOME/.taskdesk}/mobile.env"
 if [ -r "$CONF" ]; then
   while IFS='=' read -r KEY VALUE; do
-    case "$KEY" in TASKDESK_TEAM|TASKDESK_BUNDLE_ID|TASKDESK_PAIR|TASKDESK_DEVICE|TASKDESK_OTA|TASKDESK_OTA_URL|TASKDESK_PUSH) ;; *) continue ;; esac
+    case "$KEY" in TASKDESK_TEAM|TASKDESK_BUNDLE_ID|TASKDESK_PAIR|TASKDESK_DEVICE|TASKDESK_PUSH) ;; *) continue ;; esac
     [ -n "${!KEY:-}" ] || export "$KEY=$VALUE"
   done < <(sed -e 's/^[[:space:]]*export[[:space:]]*//' -e 's/^[[:space:]]*//' "$CONF" | grep -E '^[A-Z_]+=' | sed -E "s/=[\"']?([^\"']*)[\"']?[[:space:]]*$/=\1/")
 fi
 export TASKDESK_BUNDLE_ID="${TASKDESK_BUNDLE_ID:-dev.taskdesk.mobile}"
-PAIR="${TASKDESK_PAIR:-local}"
+PAIR="${TASKDESK_PAIR:-skip}"
+[ "$PAIR" != local ] || PAIR=skip  # the Taskdesk on this Mac has no phone listener any more
 PUSH="${TASKDESK_PUSH:-auto}"
 case "$PUSH" in auto|off) ;; *) echo "TASKDESK_PUSH must be auto or off." >&2; exit 1 ;; esac
-OTA="${TASKDESK_OTA:-}"
-OTA_URL="${TASKDESK_OTA_URL:-}"; OTA_URL="${OTA_URL%/}"
-if [ -n "$OTA" ]; then
-  case "$OTA" in ?*:/?*) ;; *) echo "TASKDESK_OTA must be ssh-host:/dir, e.g. myserver:/srv/ota/alice." >&2; exit 1 ;; esac
-  case "$OTA_URL" in https://?*) ;; *) echo "TASKDESK_OTA needs TASKDESK_OTA_URL, the https:// address of that dir (iOS installs only over HTTPS)." >&2; exit 1 ;; esac
+if [ -n "${TASKDESK_OTA:-}" ]; then
+  echo "TASKDESK_OTA is gone (installs over the air needed Tailscale): use TestFlight, or install by cable or Wi-Fi from this Mac without it." >&2
+  exit 1
 fi
-case "$PAIR" in local|skip|taskdesk://pair\?*|taskdesk://join\?*) ;; *) echo "TASKDESK_PAIR must be local, skip, a taskdesk://pair?… link or a phone invite link (taskdesk://join?…)." >&2; exit 1 ;; esac
+case "$PAIR" in
+  skip | taskdesk://join\?*) ;;
+  taskdesk://pair\?*) echo "TASKDESK_PAIR is an old Tailscale link: make a phone code in Settings › Environments › Taskdesk network on a device that is in already." >&2; exit 1 ;;
+  *) echo "TASKDESK_PAIR must be skip or a phone code (taskdesk://join?…)." >&2; exit 1 ;;
+esac
 TEAM="${TASKDESK_TEAM:-$(security find-certificate -c 'Apple Development' -p 2>/dev/null | openssl x509 -noout -subject 2>/dev/null | sed -n 's/.*OU=\([A-Z0-9]*\).*/\1/p')}"
 [ -n "$TEAM" ] || { echo "No Apple Development certificate. Sign in to Xcode › Settings › Accounts first." >&2; exit 1; }
 # Finds the paired iPhones and iPads. Over Wi-Fi they often show as "unavailable" until CoreDevice sees them again,
@@ -74,7 +70,7 @@ for _ in 1 2 3; do
 done
 # A device CoreDevice does not list as paired yet: try it anyway (the install wakes the connection).
 [ -n "$DEVICES" ] || DEVICES="${TASKDESK_DEVICE:+$TASKDESK_DEVICE	$TASKDESK_DEVICE}"
-[ -n "$DEVICES" ] || [ -n "$OTA" ] || { echo "No paired iPhone or iPad found. Unlock it and join the same Wi-Fi (or connect it by cable). First time: pair it once by cable in Xcode › Devices." >&2; exit 1; }
+[ -n "$DEVICES" ] || { echo "No paired iPhone or iPad found. Unlock it and join the same Wi-Fi (or connect it by cable). First time: pair it once by cable in Xcode › Devices." >&2; exit 1; }
 cd "$ROOT/ios"
 APP="$ROOT/ios/build/Build/Products/Release-iphoneos/Taskdesk.app"
 LOG="$(mktemp -t taskdesk-build)"
@@ -166,38 +162,9 @@ else
 fi
 if [ "$WITH_PUSH" = 1 ]; then echo "Built with push notifications (the Taskdesk side needs an APNs key: scripts/push-key.sh)."
 else echo "Built without push notifications: the app works, open it to see what needs you (docs/iphone.md, \"Push\")."; fi
-# Over the air: an .ipa of the signed app, a manifest and an install page, copied to the server with scp.
-ota() {
-  local plist="$APP/Info.plist" id version build dir="$WORK/ota"
-  id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")"
-  version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")"
-  build="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$plist")"
-  mkdir -p "$dir/Payload" && cp -R "$APP" "$dir/Payload/"
-  (cd "$dir" && /usr/bin/zip -qry Taskdesk.ipa Payload)
-  cat > "$dir/manifest.plist" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>items</key><array><dict>
-<key>assets</key><array><dict><key>kind</key><string>software-package</string><key>url</key><string>$OTA_URL/Taskdesk.ipa?b=$build-$(date +%s)</string></dict></array>
-<key>metadata</key><dict><key>bundle-identifier</key><string>$id</string><key>bundle-version</key><string>$version</string>
-<key>kind</key><string>software</string><key>title</key><string>Taskdesk</string></dict>
-</dict></array></dict></plist>
-EOF
-  cat > "$dir/index.html" <<EOF
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Taskdesk</title>
-<style>body{font:17px -apple-system,system-ui;margin:40px 20px}a{display:inline-block;margin-top:24px;padding:14px 22px;background:#111;color:#fff;border-radius:12px;text-decoration:none}</style></head>
-<body><h1>Taskdesk</h1><p>Version $version ($build), built $(date '+%Y-%m-%d %H:%M'). Keep Tailscale on.</p>
-<a href="itms-services://?action=download-manifest&amp;url=$OTA_URL/manifest.plist">Install Taskdesk</a>
-<p style="color:#666">Updates the app in place; its pairing stays.</p></body></html>
-EOF
-  scp -q "$dir/Taskdesk.ipa" "$dir/manifest.plist" "$dir/index.html" "${OTA%/}/" </dev/null || return 1
-  echo "Uploaded $id $version ($build). On the iPhone open in Safari: $OTA_URL/ and tap Install."
-}
-if [ -n "$OTA" ]; then ota && exit 0; echo "Could not copy the app to $OTA." >&2; exit 1; fi
 pair() {
   case "$PAIR" in
     skip) echo "Kept the app's pairing (TASKDESK_PAIR=skip)." ;;
-    local) "$ROOT/scripts/mobile-pair.sh" --device "$1" </dev/null ;;
     *) xcrun devicectl device process launch --device "$1" --terminate-existing --payload-url "$PAIR" "$TASKDESK_BUNDLE_ID" >/dev/null </dev/null \
          && echo "Sent the pairing link to the device. Confirm it in the app." ;;
   esac

@@ -11,8 +11,7 @@
 #
 # Safe to run again; each step is skipped when already done. What it does:
 #  1. ufw (when active): 443/tcp, 3478/udp, 41642/udp (direct connections to the node) and the sign-in port (8444/tcp)
-#     open, first: Let's Encrypt must reach 443 for the certificate. Headscale binds the public address itself, so a `tailscale serve` on
-#     443 of the tailnet address keeps working next to it.
+#     open, first: Let's Encrypt must reach 443 for the certificate. Headscale binds the public address itself.
 #  2. Headscale (scripts/install-headscale.sh, pinned) as taskdesk-headscale.service, user `headscale`, public on
 #     443/tcp with a Let's Encrypt certificate (TLS-ALPN-01) for TASKDESK_MESH_HOST, its own relay (DERP) and STUN on
 #     3478/udp, no outside relay map: nothing goes through Tailscale's servers. TASKDESK_MESH_HOST defaults to
@@ -25,11 +24,11 @@
 #     forwarding the device's person as Tailscale-User-Login), 5272 (the phone listener) and 22 (TCP to sshd on
 #     127.0.0.1, so SSH keys still decide access).
 #  5. The server's own sign-in address (server/signinreturn.ts): https://<TASKDESK_MESH_HOST>:<TASKDESK_SIGNIN_PORT,
-#     8444> on the public address, where connector sign-ins come back from every device (a phone needs no Tailscale or
-#     Taskdesk network for it). Headscale's certificate for that name is copied for the service on every renewal
+#     8444> on the public address, where connector sign-ins come back from every device (a phone needs no Taskdesk
+#     network for it). Headscale's certificate for that name is copied for the service on every renewal
 #     (deploy/taskdesk-signin-cert.{service,path,timer}). Kept in mesh.conf; TASKDESK_SIGNIN_PORT=off leaves it out.
 #  6. /usr/local/sbin/taskdesk-join (scripts/server/taskdesk-join: an invite link later); /etc/taskdesk/env:
-#     TASKDESK_MESH_CONTROL, TASKDESK_MESH_NAME, TASKDESK_TAILSCALE_BIN (the shim that asks both networks), the
+#     TASKDESK_MESH_CONTROL, TASKDESK_MESH_NAME, TASKDESK_TAILSCALE_BIN (the shim that asks only this node), the
 #     server's mesh name in TASKDESK_PUBLIC_HOSTS; the service joins group headscale (its CLI socket) and restarts.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"

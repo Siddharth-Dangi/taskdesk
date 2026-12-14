@@ -286,8 +286,8 @@ fi
 # window reloads itself), so the app is rebuilt only when its own files changed. Then it is built off to the side,
 # swapped in while closed for a moment, registered again (else the Dock can show the plain Electron icon) and opened
 # again when it was open.
-# An optional server address (a server in your tailnet; a server on the Taskdesk network joins with TASKDESK_JOIN, at
-# the end) is remembered across app updates. Without it the app opens the local service.
+# An optional server address (TASKDESK_URL; a server on the Taskdesk network joins with TASKDESK_JOIN, at the end) is
+# remembered across app updates. Without it the app opens the local service.
 if [ -n "${TASKDESK_URL:-}" ]; then
   SERVER_FILE="$HOME/Library/Application Support/Taskdesk/server.json" node -e 'require("./electron/server.cjs").write(process.env.SERVER_FILE, process.env.TASKDESK_URL)'
   ok "App server: $TASKDESK_URL"
@@ -370,7 +370,7 @@ else
   # The drag helper next to System Settings for the permissions (electron/allowpanel.cjs); without it the Allow buttons
   # open the pane alone.
   swiftc -O native/allowpanel.swift -o "$STAGE/Contents/Resources/app/taskdesk-allow" 2>/dev/null || echo "Permissions: swiftc missing, no drag helper"
-  # The Taskdesk network's helper: join a server with an invite link, without Tailscale.
+  # The Taskdesk network's helper: join a server with an invite link.
   if [ "$HAS_GO" = 1 ]; then
     (cd mesh && CGO_ENABLED=0 "$GO_BIN" build -trimpath -tags "$(cat cmd/taskdesk-net/build-tags)" -ldflags='-s -w' -o "$STAGE/Contents/Resources/app/taskdesk-net" ./cmd/taskdesk-net) || echo "Taskdesk network: the helper did not build, invite links off"
   else

@@ -35,12 +35,12 @@ A bad entry is skipped; the list call names it in `errors`.
 
 - **Shared server:** as the chat's owner, in a systemd unit of its own (`td-dev-<hash>`, the wrapper's mode `dev`, with
   the same sandbox as the agent's own units). The unit keeps running when the service restarts. Its output goes to the
-  journal; `logs` reads it back. On a server still on Tailscale, the server's preview command (`TASKDESK_PREVIEW_COMMAND`,
-  default `tailscale serve`) also puts the port on the tailnet first (best effort).
+  journal; `logs` reads it back. Before the command, the server's own expose command runs when it names one
+  (`TASKDESK_PREVIEW_COMMAND`, best effort; none by default).
 - **A server with the Taskdesk network** (docs/mesh.md, "Pages and links"): the start shares the port as a network-only
   share link (`server/meshshare.ts`) and answers with it, `taskdesk://netshare/<id>`; every app opens it in the
   local browser, also a phone with only the Taskdesk network. The link stays the same across restarts and ends when the chat
-  is archived or deleted. A device still on Tailscale gets the tailnet page while the server has that step.
+  is archived or deleted.
 - **A computer or a single-person server:** a detached process group, its output in `<data>/devservers/<unit>.log`.
 - **Chats on another place** (an SSH place, the person's computer through the channel) and incognito chats: not
   supported; the calls answer `unsupported` and the agent starts the server itself.

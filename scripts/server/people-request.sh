@@ -9,7 +9,7 @@
 #
 # What it does, in a few seconds and without restarting the service: scripts/add-person.sh --no-gateway (Linux user,
 # the service's access to the home by ACL and `systemctl bind`, people.json; no engine: those are installed once for
-# everyone), then scripts/person-gateway.sh (the person's connector gateway), then on a Taskdesk network server
+# everyone), then scripts/person-gateway.sh (the person's connector gateway), then
 # scripts/server/mesh.sh --join (the person's first invite link, valid 30 minutes). Never install-server.sh: the
 # service reads people.json again itself once the status says done (server/addperson.ts syncAddStatus).
 # The result for the app: /var/lib/taskdesk-people/status.json {kind: add|remove, rid, state: running|done|failed,
@@ -124,18 +124,20 @@ status running "$ID" "$NAME" "Adding $NAME"
 SERVER_MESH=false
 grep -q '^TASKDESK_MESH_CONTROL=' "$ENV_FILE" 2>/dev/null && SERVER_MESH=true
 [ "$REQ_MESH" = "$SERVER_MESH" ] || fail "the server's network changed since the request was made: ask again"
-if [ "$SERVER_MESH" = true ] && [ "$LOGIN" != "$ID@taskdesk.invalid" ]; then fail "on the Taskdesk network the login is $ID@taskdesk.invalid"; fi
+# People reach the server only over the Taskdesk network (TAS-298): without it nobody can be added.
+[ "$SERVER_MESH" = true ] || fail "set up the Taskdesk network on this server first: people join it with a code"
+[ "$LOGIN" = "$ID@taskdesk.invalid" ] || fail "on the Taskdesk network the login is $ID@taskdesk.invalid"
 
 if [ -f "$PEOPLE" ]; then
   jq -e '.people | type == "array"' "$PEOPLE" >/dev/null 2>&1 || fail "$PEOPLE is not {\"people\": [...]}"
-  if jq -e --arg id "$ID" --arg l "$LOGIN" '.people[] | select(.id == $id or ((.logins // []) | map(ascii_downcase) | index($l | ascii_downcase)))' "$PEOPLE" >/dev/null; then
-    fail "$ID or this login is in people.json already"
+  if jq -e --arg id "$ID" '.people[] | select(.id == $id)' "$PEOPLE" >/dev/null; then
+    fail "$ID is in people.json already"
   fi
 fi
 # A person removed earlier keeps their home as an archive (remove-person.sh): a new person never gets it.
 if { [ -z "$TEST" ] && id "td-$ID" >/dev/null 2>&1; } || [ -e "$HOMES/td-$ID" ]; then fail "td-$ID is left from a person removed earlier: the new person needs another id"; fi
 
-ARGS=("$ID" --login "$LOGIN" --name "$NAME" --no-gateway)
+ARGS=("$ID" --name "$NAME" --no-gateway)
 [ "$ADMIN" = true ] && ARGS+=(--admin)
 
 # The account: the Linux user, the service's access to the home (an ACL and a bind into the running service: no
@@ -150,13 +152,10 @@ status running "$ID" "$NAME" "Adding $NAME"
 echo "== person-gateway.sh td-$ID" >>"$LOG"
 "$GATEWAY" "td-$ID" >>"$LOG" 2>&1 || echo "(the gateway of td-$ID did not start: see above)" >>"$LOG"
 
-CODE=""
-if [ "$SERVER_MESH" = true ]; then
-  STEP=invite
-  status running "$ID" "$NAME" "Adding $NAME"
-  echo "== mesh.sh --join $ID --raw" >>"$LOG"
-  CODE="$("$MESH" --join "$ID" --raw 2>>"$LOG" | tail -n 1)" || fail "could not make the invite link"
-  case "$CODE" in taskdesk://join\?*) ;; *) fail "mesh.sh made no invite link" ;; esac
-fi
+STEP=invite
+status running "$ID" "$NAME" "Adding $NAME"
+echo "== mesh.sh --join $ID --raw" >>"$LOG"
+CODE="$("$MESH" --join "$ID" --raw 2>>"$LOG" | tail -n 1)" || fail "could not make the invite link"
+case "$CODE" in taskdesk://join\?*) ;; *) fail "mesh.sh made no invite link" ;; esac
 status "done" "$ID" "$NAME" "" "$CODE"
 ok "$NAME added ($ID)"

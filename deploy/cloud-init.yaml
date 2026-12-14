@@ -4,8 +4,7 @@
 # server sets up its own private network, the Taskdesk network.
 # After about 10 to 15 minutes, `ssh root@<the machine's IP>` shows an invite link with a QR code for a computer: paste it
 # into the Taskdesk desktop app, and you are in as the server's admin (a phone then gets its own code on that computer:
-# Settings › Network › Taskdesk network › Add a phone). A new code any time: `sudo taskdesk-join`. Progress meanwhile: `tail -f /var/log/taskdesk-bootstrap.log` over the same SSH.
-# Tailscale instead: add TASKDESK_NETWORK=tailscale and TS_AUTHKEY=tskey-auth-… (a pre-approved key) below.
+# Settings › Environments › Taskdesk network › Add a phone). A new code any time: `sudo taskdesk-join`. Progress meanwhile: `tail -f /var/log/taskdesk-bootstrap.log` over the same SSH.
 # Without SSH: add TASKDESK_CLAIM=tdc1_… (a setup token from the desktop app or https://taskdesk.dev/deploy.html) below;
 # the install then shows on that page and the invite link appears there (docs/deploy.md, "Without SSH").
 # The guide: https://github.com/taskdeskdev/taskdesk/blob/master/docs/deploy.md

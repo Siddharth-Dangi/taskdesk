@@ -32,14 +32,14 @@ after the parity work. Mac-only items are hidden in server mode, with no dead bu
 | Terminal | "Open in Claude Code" (the chat's session in a terminal), `claude` in a terminal | broken (no Claude login in terminals) | terminals get the active account's token |
 | Notifications | Title count of Needs you | works | works |
 | Notifications | System notification when a chat needs you | missing (the desktop app has none either) | browser notifications (⌘K → "Browser notifications: on"; through the Taskdesk network) |
-| Phone app | Phone app, iPhone and Android (listener on the Taskdesk network, token) | works | works |
+| Phone app | Phone app, iPhone and Android (listener on 127.0.0.1 behind the server's Taskdesk network node, token) | works | works (only on a server: the phone app needs a Taskdesk server) |
 | Phone app | Pairing | Mac-only script (Swift QR image) | web UI: `⇧I` / ⌘K "Connect phone" (Settings › Environments › Taskdesk network › Add a phone) shows the person's phone invite link as a QR code (`POST /api/mesh/join`), no SSH |
 | Phone | Dictation and voice messages from the phone app (the server transcribes) | same | Apple Speech on the phone by default; on the server a cloud key or a local model that fits (`WITH_DICTATION=1` builds whisper.cpp) |
 | Onboarding | Welcome tour | server variant | texts for several accounts and headless browsers |
 | Settings | Settings, demo mode (`TASKDESK_DEMO=1`) | works; demo showed Chrome | works; demo follows the server's capabilities |
 | Logs | Service log | `journalctl -u taskdesk` | same; `doctor-server.sh` checks the service |
 | Updates | Update | git pull + install-server.sh by hand | `sudo ./scripts/update-server.sh` (pull the trunk, install; restart only when server code changed); the open web UI reloads on the new build |
-| Health | `doctor-server.sh` | tools, secrets set, service, guards | also tries every Claude token with one tiny `claude -p` call and checks the service sees each account; checks the server browser (running, sandbox, no TCP port, 0600 socket and configs, listeners on loopback/Tailscale only) |
+| Health | `doctor-server.sh` | tools, secrets set, service, guards | also tries every Claude token with one tiny `claude -p` call and checks the service sees each account; checks the server browser (running, sandbox, no TCP port, 0600 socket and configs, listeners on loopback only) |
 
 ## Mac-only by nature
 

@@ -39,7 +39,7 @@ the signing keys: they stay on GitHub's runners.
 - Each Mac:
   1. Xcode 26.6 (the version GitHub's macos-26 image and Depot use) as `/Applications/Xcode-26.6.app`, from the
      Apple Developer downloads (the App Store has only the newest, which may need a newer macOS).
-  2. `scripts/mac-runners/mac-setup.sh <name> <tailnet-ip>` as the person, with a registration token on stdin
+  2. `scripts/mac-runners/mac-setup.sh <name>` as the person, with a registration token on stdin
      (`gh api -X POST repos/taskdeskdev/taskdesk/actions/runners/registration-token --jq .token` with
      `GH_RUNNER_ADMIN_TOKEN`; valid for one hour).
   3. `sudo bash scripts/mac-runners/mac-root-setup.sh`: Xcode license and first launch, the iOS simulator, the user

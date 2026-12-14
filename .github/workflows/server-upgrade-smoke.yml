@@ -56,7 +56,8 @@ jobs:
           # trunk commits go live, so it gets DEPLOY_BRANCH=1; --resolve has checked that the branch is release/X.Y.
           DEPLOY_BRANCH: ${{ steps.refs.outputs.deploy_branch }}
         run: |
-          sudo env DEPLOY_BRANCH="$DEPLOY_BRANCH" TASKDESK_AUTO_UPDATE=0 TASKDESK_MULTIPLAYER=0 SKIP_DOCKER=1 SKIP_TAILSCALE=1 WITH_DICTATION=0 \
+          # SKIP_MESH_ENGINE is the newer name; the baseline release may only know SKIP_TAILSCALE.
+          sudo env DEPLOY_BRANCH="$DEPLOY_BRANCH" TASKDESK_AUTO_UPDATE=0 TASKDESK_MULTIPLAYER=0 SKIP_DOCKER=1 SKIP_MESH_ENGINE=1 SKIP_TAILSCALE=1 WITH_DICTATION=0 \
             /opt/taskdesk-deploy/scripts/install-server.sh
       - name: Upgrade and verify the five synthetic records
         env:

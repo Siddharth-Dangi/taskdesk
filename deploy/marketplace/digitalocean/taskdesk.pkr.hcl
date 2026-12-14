@@ -5,7 +5,7 @@
 #   packer init deploy/marketplace/digitalocean
 #   packer build deploy/marketplace/digitalocean
 #
-# The image has everything installed (Taskdesk, Claude Code, Chrome, Docker, the Tailscale client) but sets up no
+# The image has everything installed (Taskdesk, Claude Code, Chrome, Docker, the Taskdesk network's engine) but sets up no
 # network and holds no person, key or data. The first root SSH login (files/taskdesk-first-login.sh) finishes the server
 # with scripts/server/mesh-first.sh (the Taskdesk network and an invite link). A droplet made with user data from
 # deploy/cloud-init.yaml finishes by itself instead. README.md in this folder has the steps to submit it.
@@ -65,10 +65,11 @@ build {
       "cloud-init status --wait || true",
       "curl -fsSL https://taskdesk.dev/install.sh | bash",
       "chmod 0644 /etc/profile.d/taskdesk-first-login.sh",
-      "printf '%s\\n' 'Taskdesk is installed. Log in as root over SSH once to set up its private network and get your invite link.' > /etc/taskdesk/motd",
+      "printf '%s\\n' 'Taskdesk is installed. Log in as root over SSH once: it sets up the Taskdesk network and shows your invite link.' > /etc/taskdesk/motd",
       # Nothing of the build machine stays in the image: no tasks, people, sign-ins or tokens.
       "systemctl stop taskdesk taskdesk-browser || true",
       "rm -rf /srv/taskdesk/data/* /home/taskdesk/.claude/.credentials.json",
+      # The system tailscaled the install stopped again may have written a machine key: no two droplets share one.
       "rm -rf /var/lib/tailscale/tailscaled.state",
       # DigitalOcean Marketplace 99-img-check.sh requires removing droplet-agent (/opt/digitalocean) and enabling ufw.
       "apt-get purge -y droplet-agent || true",

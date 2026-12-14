@@ -9,11 +9,11 @@
 # Safe to run again. What it does, each step skipped when already done:
 #  1. scripts/server/mesh.sh: Headscale on 443/tcp + 3478/udp with a Let's Encrypt certificate for TASKDESK_MESH_HOST
 #     (default <public IPv4 with dashes>.sslip.io), the server's own node, `sudo taskdesk-join`.
-#  2. The first person (admin): scripts/add-person.sh <id> --login <id>@taskdesk.invalid --admin. The id is
+#  2. The first person (admin): scripts/add-person.sh <id> --admin (their devices sign in as <id>@taskdesk.invalid). The id is
 #     TASKDESK_OWNER_ID (default "admin"), the name TASKDESK_OWNER_NAME (default "Admin"; the welcome tour asks for
 #     yours). A server that already has people.json keeps it.
 #  3. install-server.sh again with TASKDESK_MULTIPLAYER=1 (the service may now write the person's home) and a restart.
-#  4. The base hardening (scripts/server/harden.sh) unless WITH_HARDEN=0. Without Tailscale SSH it keeps root's SSH key
+#  4. The base hardening (scripts/server/harden.sh) unless WITH_HARDEN=0. It keeps root's SSH key
 #     login (key only, no passwords) when root has an authorized key, else it leaves SSH as it is and says so.
 #  5. /etc/taskdesk/motd (shown at every SSH login, with a fresh invite link until the first device is connected) and an invite
 #     link with a QR code for a computer: paste it into the desktop app's start page. 30 minutes, one device; a new
@@ -75,7 +75,7 @@ if [ -f "$PEOPLE" ] && [ "$(jq '[.people[]?] | length' "$PEOPLE" 2>/dev/null || 
   ok "people.json has people already (admin: ${ADMIN:-none})"
   [ -n "$ADMIN" ] && OWNER_ID="$ADMIN"
 else
-  args=("$OWNER_ID" --login "$OWNER_ID@taskdesk.invalid" --admin --name "$OWNER_NAME")
+  args=("$OWNER_ID" --admin --name "$OWNER_NAME")
   dry && args+=(--dry-run)
   rc=0
   "$ROOT/scripts/add-person.sh" "${args[@]}" 2>&1 | sed '/^Next/,$d' | sed 's/^/  /' || rc=${PIPESTATUS[0]}
@@ -144,6 +144,7 @@ if [ -s "$ETC/claim" ]; then
   setup_step join "An invite link for $OWNER_ID"
   code="$("$HERE/mesh.sh" --join "$OWNER_ID" --raw)" || die "no invite link (mesh.sh --join failed)"
   printf '%s' "$code" | setup_report join "$(($(date +%s) * 1000 + 30 * 60 * 1000))"
+  # shellcheck disable=SC2034 # read by lib.sh's EXIT trap
   SR_STEP=""
   install_copy "$HERE/taskdesk-claim" /usr/local/sbin/taskdesk-claim 0755
   install_copy "$ROOT/deploy/taskdesk-claim.service" /etc/systemd/system/taskdesk-claim.service

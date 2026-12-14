@@ -551,7 +551,7 @@ it, also not one that runs as the same person (an agent with a shell there):
 - A key made before (v 1): once the helper there can bind (the hello says `logins-bind`), Taskdesk asks the person
   on that computer to switch, in one go, so no old key lingers (web/bindswitch.ts the rules, web/BindSwitch.tsx the
   dialog): a dialog when the app starts (the desktop app or a browser on that computer: the server tells the device by
-  `tailscale whois` of the request, `callerComputer` in macchannel.ts, `here` per computer in GET /api/passwords and
+  a whois of the request on its Taskdesk network node, `callerComputer` in macchannel.ts, `here` per computer in GET /api/passwords and
   GET /api/passwords/switch; where it cannot tell, the desktop app on a Mac stands in), "Later" asks again at the next
   start (no dismiss for good), and a sidebar notice stays until it is done (elsewhere it says to open Taskdesk on that
   computer). "Switch now" runs the steps one after the other and shows each: the vaults only that computer holds go to
@@ -836,7 +836,7 @@ which the extension in the person's own Chrome does not reach as targets of thei
   a guard (`--trust-code` overrides, for a new iPhone). Without a guard the person compares the code (64 bits of the
   key's SHA-256) that the iPhone computes from its own key with the one the script shows. So a server that hands out
   its own key at setup is found out.
-- The setup API takes no request that starts on the server itself (`fromThisMachine`): `tailscale serve` names the
+- The setup API takes no request that starts on the server itself (`fromThisMachine`): the network node's `serve` names the
   node's owner as the user of such a request, so any local user could otherwise act as that person. Since then the
   whole service refuses such requests in server mode (`identity.ts` `localRefused`, see SECURITY.md). Agents (the `api`
   tool) are refused too. A vault's tier changes only by removing it and setting it up again. Left open: someone who can run commands on the person's Mac (an agent through `run_on_mac` while it runs without asking and no Mac guard is paired) could remove a vault and set it up again as free; 1Password's own Touch ID prompt for `op service-account create` is the gate there.

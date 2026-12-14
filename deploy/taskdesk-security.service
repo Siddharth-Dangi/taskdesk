@@ -1,5 +1,5 @@
 # The server's security hardening (scripts/server/secure.sh --from-request): firewall, automatic security updates,
-# SSH keys only, fail2ban while SSH is public, SSH only over the tailnet when asked and safe, and a check of every open
+# SSH keys only, fail2ban while SSH is public, SSH only over the Taskdesk network when asked and safe, and a check of every open
 # port. Started by taskdesk-security.path when the app asks (POST /api/server-security). Installed by
 # scripts/install-server.sh to /etc/systemd/system/ with the deploy checkout and the data folder filled in.
 # State for the app: /var/lib/taskdesk-security/status.json.

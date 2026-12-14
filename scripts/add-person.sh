@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # Adds one person to a shared Taskdesk server (multiplayer). Run as root, after install-server.sh:
 #
-#   sudo ./scripts/add-person.sh <id> --login <tailscale login> [options]
-#   sudo ./scripts/add-person.sh alice --login alice@example.com --name "Alice Example" --admin --docker
+#   sudo ./scripts/add-person.sh <id> [options]
+#   sudo ./scripts/add-person.sh alice --name "Alice Example" --admin --docker
 #
-# <id>: lower-case letters, digits, "-" (starts with a letter). The person's Linux user is td-<id>.
+# <id>: lower-case letters, digits, "-" (starts with a letter). The person's Linux user is td-<id>. They join with a
+# code from the Taskdesk network (sudo taskdesk-join <id>, or Settings › Environments › Taskdesk network): their devices
+# then sign in as <id>@taskdesk.invalid. --login (a Tailscale login) is no longer accepted (TAS-298).
 # Options:
-#   --login L        Tailscale login the person signs in with (repeat for more than one). Required for a new entry.
 #   --name N         display name (default: the id)
 #   --admin          may manage people, accounts and other people's tasks (the first person is always admin)
 #   --git-name N     git identity of the person's agents (default: the name)
-#   --git-email E    (default: the first login)
+#   --git-email E    (default: <id>@taskdesk.invalid)
 #   --port P         port of the person's connector gateway (default: the first free one from 7391)
 #   --color C        hex colour, e.g. #3b82f6
 #   --accounts A,B   order of Claude account labels the person's tasks use (default: all they may use; the other
@@ -37,13 +38,13 @@
 #     /etc/sudoers.d/td-<id>.
 #  4. An entry in /srv/taskdesk/data/people.json (taskdesk 0640). Creating that file turns Taskdesk into a shared
 #     server. Fields (server/people.ts checks them):
-#       id, name, logins[], linuxUser ("td-<id>"), admin, color?, git {name, email}, gateway {port}, accountOrder[],
+#       id, name, linuxUser ("td-<id>"), admin, color?, git {name, email}, gateway {port}, accountOrder[],
 #       allowAgentWake ("yes" | "notify" | "no")
 #  5. The kit and the connector gateway: ~/.config/taskdesk/gateway.json {person, port}, td-<id> in
 #     /etc/taskdesk/kit.people, then scripts/person-gateway.sh (links /opt/taskdesk/kit, starts
-#     taskdesk-gateway@td-<id> on 127.0.0.1:<port> and the Tailscale address).
+#     taskdesk-gateway@td-<id> on 127.0.0.1:<port>).
 # The service reads people.json again by itself when the app asked for the person (people-request.sh); after a run
-# by hand, restart it once (printed at the end). Optionally copy the person's connectors and keys from their computer
+# by hand, restart it once and give them an invite link (both printed at the end). Optionally copy the person's connectors and keys from their computer
 # with `taskdesk export-to <server> --user td-<id> --use-server`.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -52,16 +53,15 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 parse_dry "$@"
 set -- "${ARGS[@]+"${ARGS[@]}"}"
 
-usage() { sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [ $# -ge 1 ] || usage
 case "$1" in -h | --help) usage ;; esac
 ID="$1"
 shift
 NAME="" ADMIN=false GIT_NAME="" GIT_EMAIL="" PORT="" COLOR="" ACCOUNTS="" WAKE=notify DOCKER=0 SUDO=0 GATEWAY=1
-LOGINS=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    --login) LOGINS+=("${2:?--login needs a value}"); shift 2 ;;
+    --login) die "--login is gone: Taskdesk no longer uses Tailscale logins. People join with a code: Settings › Environments › Taskdesk network." ;;
     --name) NAME="${2:?}"; shift 2 ;;
     --admin) ADMIN=true; shift ;;
     --git-name) GIT_NAME="${2:?}"; shift 2 ;;
@@ -241,8 +241,7 @@ if printf '%s' "$cur" | jq -e --arg id "$ID" '.people[] | select(.id == $id)' >/
   PORT="$(printf '%s' "$cur" | jq -r --arg id "$ID" '.people[] | select(.id == $id) | .gateway.port')"
   ok "$ID is in $PEOPLE already (gateway port $PORT): edit the file by hand to change the entry"
 else
-  [ ${#LOGINS[@]} -gt 0 ] || die "--login is required for a new person"
-  GIT_EMAIL="${GIT_EMAIL:-${LOGINS[0]}}"
+  GIT_EMAIL="${GIT_EMAIL:-$ID@taskdesk.invalid}"
   if [ "$(printf '%s' "$cur" | jq '.people | length')" = 0 ] && [ "$ADMIN" != true ]; then
     ADMIN=true
     info "the first person is an admin"
@@ -252,13 +251,12 @@ else
     used="$(printf '%s' "$cur" | jq -r '.people[].gateway.port')"
     while grep -qx "$PORT" <<<"$used" || { have ss && [ -n "$(ss -Hltn "sport = :$PORT" 2>/dev/null)" ]; }; do PORT=$((PORT + 1)); done
   fi
-  logins_json="$(printf '%s\n' "${LOGINS[@]}" | jq -R . | jq -s .)"
   accounts_json="$(tr ', ' '\n\n' <<<"$ACCOUNTS" | sed '/^$/d' | jq -R . | jq -s .)"
   # shellcheck disable=SC2016  # jq program
   entry="$(jq -n --arg id "$ID" --arg name "$NAME" --arg user "$U" --argjson admin "$ADMIN" \
     --arg color "$COLOR" --arg gn "$GIT_NAME" --arg ge "$GIT_EMAIL" --argjson port "$PORT" --arg wake "$WAKE" \
-    --argjson logins "$logins_json" --argjson accounts "$accounts_json" \
-    '{id: $id, name: $name, logins: $logins, linuxUser: $user, admin: $admin}
+    --argjson accounts "$accounts_json" \
+    '{id: $id, name: $name, linuxUser: $user, admin: $admin}
        + (if $color == "" then {} else {color: $color} end)
        + {git: {name: $gn, email: $ge}, gateway: {port: $port}, accountOrder: $accounts, allowAgentWake: $wake}')"
   # Added to the file as it is now, not to the copy read above: the service writes people.json too (a role change, a
@@ -297,7 +295,9 @@ cat <<NEXT
   1. Added from the app: nothing to do. By hand: let the service read people.json (restarts Taskdesk; working tasks
      resume):  sudo systemctl restart taskdesk
      (with scripts/server/limits.sh in use, run it again: it caps the new user's slice)
-  2. The person opens https://<this machine>.<tailnet>.ts.net/ signed in to Tailscale as ${LOGINS[0]:-their login}.
-  3. Optional, their connectors and keys from their Mac:  taskdesk export-to <this machine> --user $U --use-server
+  2. Added from the app: the app shows their invite link. By hand: an invite link for their first device (one device,
+     30 minutes; the desktop app's start page):  sudo taskdesk-join $ID
+     (or make it in Settings › Environments › Taskdesk network on a device that is in already)
+  3. Optional, their connectors and keys from their computer:  taskdesk export-to <this machine> --user $U --use-server
   4. Optional, GitHub for their agents:  sudo -u $U -H gh auth login
 NEXT

@@ -81,12 +81,12 @@ Connectors
                              connectors, keys, Google and connector logins, CLAUDE.md, skills, memory, settings,
                              and the person's connector gateway that owns them; keys only through ssh's stdin;
                              logins the server has are kept (--force: overwrite); --use-server: then switch this
-                             Mac to it; --person: whose (default: your login name); --no-agents: not for the
+                             computer to it; --person: whose (default: your login name); --no-agents: not for the
                              server's agents; --port: the gateway's (default: its own or the first free from
                              7391) (docs/server.md)
-  use-server <ssh host|url> [--person p] [--port n]
+  use-server <ssh host|url> [--person p]
                              every connector through the server's gateway: one owner of each login
-  use-local                  back to running the connectors on this Mac
+  use-local                  back to running the connectors on this computer
   gateway serve [--port n] | login <name> | status [--json] [--person p] | check <name> [--json]
                              on the server: the gateway (systemd runs serve; port: --port, TASKDESK_KIT_GATEWAY_PORT,
                              gateway.json, 7391), a browser login it owns, the logins
@@ -388,7 +388,10 @@ async function main() {
     case 'use-server': {
       const [target] = positional()
       if (!target) throw new Error('taskdesk use-server <ssh host|http://host:port>')
-      return useServer(target, { ...(opt('--person') ? { person: opt('--person') } : {}), ...(opt('--port') ? { port: Number(opt('--port')) } : {}) })
+      // --port (the gateway's port over Tailscale) no longer does anything: the desktop app's proxy finds the person's
+      // gateway. Older scripts may still pass it: it is accepted and ignored until 2027-03-31, then remove it here and in
+      // kit/test/cli-use-server-port.test.mjs (TAS-298).
+      return useServer(target, { ...(opt('--person') ? { person: opt('--person') } : {}) })
     }
     case 'use-local':
       return useLocal()
