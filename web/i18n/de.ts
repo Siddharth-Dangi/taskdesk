@@ -229,6 +229,7 @@ export const DE_CORE: Record<string, string> = {
   'Every {day} {time}': 'Jeden {day} {time}',
   'Every month on the {date} {time}': 'Jeden Monat am {date} um {time}',
   '{n}st': '{n}.',
+  '{n}st##1': '{n}.',
   '{n}nd': '{n}.',
   '{n}rd': '{n}.',
   '{n}th': '{n}.',

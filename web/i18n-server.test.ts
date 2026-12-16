@@ -84,3 +84,7 @@ test('the server\'s and a device\'s default name in a server text is German as t
   assert.equal(serverTextIn('de', "Moved to Alex's MacBook Pro"), "Verschoben nach Alex' MacBook Pro");
   assert.equal(serverTextIn('de', "Moved to Bea's Windows PC (2)"), 'Verschoben nach Beas Windows-PC (2)');
 });
+
+test('French has no server table yet: server texts stay English, never German', () => {
+  for (const key of ['Done', 'Working']) assert.equal(serverTextIn('fr', key), key);
+});

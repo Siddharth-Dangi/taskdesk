@@ -431,10 +431,11 @@ const DE = {
   'Taskdesk Cloud has a problem right now. Taskdesk tries again by itself.': 'Taskdesk Cloud hat gerade ein Problem. Taskdesk versucht es von selbst erneut.',
 };
 
-const DICTS = { en: {}, de: DE };
+// French menus and dialogs follow in their own change; until then a French app shows them in English.
+const DICTS = { en: {}, de: DE, fr: {} };
 
 /** The language codes the app knows; anything else is English. */
-const langOf = (v) => (v === 'de' ? 'de' : 'en');
+const langOf = (v) => (v === 'de' || v === 'fr' ? v : 'en');
 
 /** The text of `key` in `lang` with its {marks} filled from `vars` (a missing mark stays as it is). Pure. */
 function tr(lang, key, vars) {

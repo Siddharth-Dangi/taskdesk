@@ -28,7 +28,8 @@ export function cronText(cron: string, brief = false) {
   const clock = (hh: number, mm = 0) => `${hh}:${String(mm).padStart(2, '0')}`;
   const and = (xs: string[]) => (xs.length < 2 ? xs.join('') : xs.length === 2 ? t('{a} and {b}', { a: xs[0], b: xs[1] }) : t('{a} and {b}', { a: xs.slice(0, -1).join(', '), b: xs[xs.length - 1] }));
   const dayName = (d: number, style: 'long' | 'short') => new Intl.DateTimeFormat(uiLocale(), { weekday: style, timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 7 + (d % 7))));
-  const ordinal = (n: number) => ((uiLocale() ?? 'en').startsWith('de') ? `${n}.` : `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10 > 3 ? 0 : n % 10]}`);
+  const loc = uiLocale() ?? 'en';
+  const ordinal = (n: number) => (loc.startsWith('de') ? `${n}.` : loc.startsWith('fr') ? (n === 1 ? '1er' : `${n}`) : `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10 > 3 ? 0 : n % 10]}`);
   const monthDay = (m: number, d: number) => new Intl.DateTimeFormat(uiLocale(), { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, m - 1, d)));
   const wd = dow === '*' ? null : list(dow);
   if (dow !== '*' && !wd) return cron;

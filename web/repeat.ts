@@ -79,7 +79,8 @@ const timeWords = (time: string) => {
 
 /** A translation (i18n.ts `t`, `useT`): the English text with {vars} filled in by default. */
 export type Tr = (key: string, vars?: Record<string, string | number>) => string;
-const plain: Tr = (key, vars) => key.replace(/\{(\w+)\}/g, (m, k: string) => (vars && k in vars ? String(vars[k]) : m));
+// English without the i18n layer: a key's context after "##" ("{n}st##1") is not shown, as in web/i18n.ts englishOf.
+const plain: Tr = (key, vars) => key.replace(/##.*$/, "").replace(/\{(\w+)\}/g, (m, k: string) => (vars && k in vars ? String(vars[k]) : m));
 
 /** A choice in plain words: "Every weekday 9:00", "Every Monday 9:00", "Every month on the 1st 9:00". */
 export function repeatWords(r: Repeat, t: Tr = plain): string {
@@ -92,7 +93,8 @@ export function repeatWords(r: Repeat, t: Tr = plain): string {
   // The ordinal is its own text ("{n}st", "{n}th"), so another language writes it its own way ("1.").
   const n = r.date;
   const suffix = n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
-  return t("Every month on the {date} {time}", { date: t(`{n}${suffix}`, { n }), time });
+  // The 1st has its own key: French writes "1er" there and the plain number for the 21st and 31st.
+  return t("Every month on the {date} {time}", { date: t(n === 1 ? "{n}st##1" : `{n}${suffix}`, { n }), time });
 }
 
 /** A cron in plain words: the simple kinds as words, a few common others too, else "Custom: <cron>". */

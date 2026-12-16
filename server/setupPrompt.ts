@@ -6,8 +6,9 @@
 import { nameGuess } from '../web/tourname.ts';
 import { sudoBlocked } from './mode.ts';
 import type { Platform, SetupItem } from './setupitems.ts';
+import { languageName, type Language } from './settings.ts';
 
-export function setupAgentPrompt(opts: { platform: Platform; items: SetupItem[]; later?: SetupItem[]; name?: string; only?: boolean; language?: 'en' | 'de' }): string {
+export function setupAgentPrompt(opts: { platform: Platform; items: SetupItem[]; later?: SetupItem[]; name?: string; only?: boolean; language?: Language }): string {
   const who = nameGuess(opts.name) || 'the person';
   const list = opts.items
     .map((m, i) => `${i + 1}. **${m.title}** (id \`${m.id}\`)${m.optional ? ' (optional)' : ''}\n   - Do: ${m.agent.how}\n   - ${who} does: ${m.agent.you}\n   - Check: ${m.agent.check}${m.agent.background ? `\n   - Background: ${m.agent.background}` : ''}`)
@@ -78,5 +79,5 @@ Only now ask what to start with. \`report_done\` with:
 - next_steps (kind "here", at most 6 in all): up to four first things to do that fit what ${who} told you (their goal from the chat first; else for everyday work e.g. "Research a question", "Draft a document", "Plan a project"; for software development "Work on code" with one of their repositories), each with a one-line description; then one "Set up the rest" step. A click on it starts those items at once, here in this chat, so neither its label nor its description says "later" (whoever wants them later leaves the card: they wait on the checklist next to this chat). For it, call \`GET /api/setup-items\` right before report_done and name every item that is not done there (open or later; some the session never asks${opts.later?.length ? `, like ${opts.later.map((m) => m.title).join(' and ')},` : ''} tick themselves in the meantime), plus **More model accounts** (not on the checklist). Never name an item from this message or from memory: only what that call shows.
 - no open_todos.
 
-Write in plain, short words. ${who} has not written anything yet: write in ${opts.language === 'de' ? 'German' : 'English'}, the language of ${who}'s Taskdesk app, also the welcome; once ${who} writes in another language, switch to it and stay there. Never say why you switch.`;
+Write in plain, short words. ${who} has not written anything yet: write in ${languageName(opts.language)}, the language of ${who}'s Taskdesk app, also the welcome; once ${who} writes in another language, switch to it and stay there. Never say why you switch.`;
 }

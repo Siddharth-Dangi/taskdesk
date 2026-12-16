@@ -101,8 +101,10 @@ export const memoryModeOf = (v: unknown): MemoryMode => (v === 'native' || v ===
 /** fullContext: the person's tasks keep Claude's whole 1M context window (compact only near it) instead of compacting
  *  at 400k (Settings › AI providers › Advanced). A task's own window (⇧K, Task.contextWindow) wins. */
 /** language: the web and desktop UI language (web/i18n.ts). Each person's own; default English. */
-export type Language = 'en' | 'de';
-export const languageOf = (v: unknown): Language => (v === 'de' ? 'de' : 'en');
+export type Language = 'en' | 'de' | 'fr';
+export const languageOf = (v: unknown): Language => (v === 'de' || v === 'fr' ? v : 'en');
+/** A language's English name, as the agents' prompts write it ("write in French"). */
+export const languageName = (l: Language | undefined): string => (l === 'de' ? 'German' : l === 'fr' ? 'French' : 'English');
 
 /** features: the side products the person turned on or off by hand (web/features.ts); a missing one is automatic.
  *  gitSeen: a task of the person ran in a git folder once, which turns Developer on by itself (`noteGitFolder`). */

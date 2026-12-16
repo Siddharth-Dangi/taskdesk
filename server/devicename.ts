@@ -6,7 +6,7 @@
 // MeshNode.hostname). Two devices with the same label are numbered like macOS does: "Alex's iPhone 17", "Alex's iPhone 17 (2)".
 // Computed when read, never stored; matching (sameComputer, placeOfDevice) keeps using the raw names.
 import { cleanName, getPerson, isMultiplayer } from './people.ts';
-import { NOT_A_NAME } from './servername.ts';
+import { NOT_A_NAME, ofFr } from './servername.ts';
 // The possessive and the device words are shared with the translator (an activity row about the device says the same).
 import { DEVICE_WORDS as WORDS, possessive } from '../web/i18n/server.ts';
 import { getSettings, type Language } from './settings.ts';
@@ -77,10 +77,10 @@ export function personName(person: string | null): string | null {
   return clean && !NOT_A_NAME.has(clean.toLowerCase()) ? clean : null;
 }
 
-/** "Alex's MacBook Pro" / "Alex' MacBook Pro"; "Your MacBook Pro" / "Dein MacBook Pro" without a name. Pure. */
+/** "Alex's MacBook Pro" / "Alex' MacBook Pro" / "MacBook Pro d’Alex"; "Your", "Dein", "Votre MacBook Pro" without a name. Pure. */
 export function deviceLabel(d: DeviceHint, owner: string | null, lang: Language = 'en'): string {
   const model = deviceModel(d, lang);
-  if (owner) return `${possessive(owner, lang)} ${model}`;
+  if (owner) return lang === 'fr' ? `${model} ${ofFr(owner)}` : `${possessive(owner, lang)} ${model}`;
   return `${(WORDS[lang] ?? WORDS.en).your} ${model}`;
 }
 
