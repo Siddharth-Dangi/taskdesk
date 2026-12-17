@@ -154,7 +154,7 @@ object LanguageAdd {
 
     /** A language's name in the app's language ("de" → "German"). */
     fun nameOf(code: String): String {
-        val locale = if (I18n.lang == Lang.DE) Locale.GERMAN else Locale.ENGLISH
+        val locale = if (I18n.lang == Lang.EN) Locale.ENGLISH else I18n.locale
         return Locale(code).getDisplayLanguage(locale).ifBlank { code }.replaceFirstChar { it.uppercase() }
     }
 

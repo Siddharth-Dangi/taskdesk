@@ -30,4 +30,6 @@ export const ES_SNIPPETS: Record<string, string> = {
   "Press N to make your first one, or use Save as snippet in a reply.": "Pulsa N para crear el primero o usa «Guardar como fragmento» en una respuesta.",
   "Insert a snippet in a reply or new mail; Tab moves to its next field": "Insertar un fragmento en una respuesta o correo nuevo; Tab pasa a su siguiente campo",
   "Make, change and delete snippets (N new, ↵ edit, ⌫ delete)": "Crear, cambiar y eliminar fragmentos (N nuevo, ↵ editar, ⌫ eliminar)",
+  "snippets": "fragmentos",
+  "↵ insert · Esc clear": "↵ insertar · Esc borrar",
 };

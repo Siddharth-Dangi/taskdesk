@@ -1,0 +1,15 @@
+{
+  "Clear search": "Borrar búsqueda",
+  "No {things} match “{q}”.": "No hay {things} que coincidan con “{q}”.",
+  "to-dos": "tareas",
+  "chats": "chats",
+  "folders": "carpetas",
+  "items": "elementos",
+  "languages": "idiomas",
+  "models": "modelos",
+  "No languages to add.": "No hay idiomas que añadir.",
+  "providers and agents": "proveedores y agentes",
+  "Search models, or type an ID": "Buscar modelos o escribir un ID",
+  "Search passwords": "Buscar contraseñas",
+  "sites": "sitios"
+}

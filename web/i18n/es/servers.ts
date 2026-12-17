@@ -39,4 +39,5 @@ export const ES_SERVERS: Record<string, string> = {
   // The ? help (web/dialogs.tsx)
   "Switch server: your saved servers": "Cambiar de servidor: tus servidores guardados",
   "Switch to your first to ninth saved server": "Cambiar a tu primer hasta noveno servidor guardado",
+  "Open your first to ninth chat or Bot (hold ⌘ to see numbers)": "Abre del primero al noveno chat o Bot (mantén ⌘ para ver los números)",
 };

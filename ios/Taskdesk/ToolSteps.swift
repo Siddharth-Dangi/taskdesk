@@ -118,7 +118,7 @@ enum ToolSteps {
         let (parts, more) = phrases(steps)
         let words = parts.enumerated().map { i, p -> String in
             let s = t(p.0, p.1)
-            return i > 0 && lang == .en ? s.prefix(1).lowercased() + s.dropFirst() : s
+            return i > 0 && lang != .de ? s.prefix(1).lowercased() + s.dropFirst() : s
         }
         let list = words.joined(separator: ", ")
         return more > 0 ? t("{list} and {n} more", ["list": list, "n": more]) : list

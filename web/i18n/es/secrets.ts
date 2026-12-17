@@ -79,4 +79,6 @@ export const ES_SECRETS: Record<string, string> = {
   "Sign-in": "Inicio de sesión",
   "Account sign-in": "Inicio de sesión de la cuenta",
   "A chat asks you first, on your phone or computer (face or fingerprint)": "Un chat te pregunta antes, en tu móvil u ordenador (cara o huella)",
+  "Not checked yet · open it and press C": "Aún sin comprobar · ábrelo y pulsa C",
+  "Used by {list}": "Usado por {list}",
 };

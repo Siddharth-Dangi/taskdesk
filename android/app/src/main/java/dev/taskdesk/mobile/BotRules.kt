@@ -62,7 +62,7 @@ object BotRules {
     fun whenText(ms: Double, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): String {
         val t = Instant.ofEpochMilli(ms.toLong()).atZone(zone)
         val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate() == t.toLocalDate()
-        return t.format(DateTimeFormatter.ofPattern(if (today) "HH:mm" else "EEE HH:mm", if (I18n.lang == Lang.DE) Locale.GERMAN else Locale.ENGLISH))
+        return t.format(DateTimeFormatter.ofPattern(if (today) "HH:mm" else "EEE HH:mm", if (I18n.lang == Lang.EN) Locale.ENGLISH else I18n.locale))
     }
 
     /** A cron line in a few words ("Every day 07:00", "Every 30 min"); anything unusual shows as it is (CronText). */

@@ -1,0 +1,17 @@
+{
+  "Clear search": "Borrar búsqueda",
+  "No {things} match “{q}”.": "No hay {things} que coincidan con “{q}”.",
+  "to-dos": "tareas",
+  "chats": "chats",
+  "folders": "carpetas",
+  "languages": "idiomas",
+  "models": "modelos",
+  "password managers": "gestores de contraseñas",
+  "passwords": "contraseñas",
+  "Pick Other (CSV) when your app exports a CSV file.": "Elige «Other (CSV)» si tu app exporta un archivo CSV.",
+  "providers or agents": "proveedores o agentes",
+  "Search models or type an ID": "Buscar modelos o escribir un ID",
+  "Search passwords": "Buscar contraseñas",
+  "Search services, or paste a connector URL": "Buscar servicios o pegar la URL de un conector",
+  "services": "servicios"
+}

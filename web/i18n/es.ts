@@ -303,6 +303,8 @@ export const ES_CORE: Record<string, string> = {
   "Open its chat · ↵": "Abrir su chat · ↵",
   "Send this chat back to Scheduled; its runs go on · E": "Devolver este chat a Programado; sus ejecuciones continúan · E",
   "From a chat’s done card. Ticking it here ticks it there too.": "Procede de la tarjeta de finalización de un chat. Marcarlo aquí también lo marca allí.",
+  "Waiting for its next run": "Esperando su próxima ejecución",
+  "Chat: {name}": "Chat: {name}",
 };
 
 // One dictionary: the core plus every area. The same key in two places must have the same Spanish (web/i18n.test.ts).

@@ -5,10 +5,10 @@
 // agent's reason stays on the phone's popup.
 import { execFileSync } from 'node:child_process';
 
-export type Lang = 'de' | 'en';
+export type Lang = 'de' | 'es' | 'en';
 
 let lang: Lang | null = null;
-/** The computer's language (macOS: the first of AppleLanguages), German or English; read once. */
+/** The computer's language (macOS: the first of AppleLanguages), German, Spanish or English; read once. */
 export function macLang(): Lang {
   if (lang) return lang;
   let first = '';
@@ -18,7 +18,7 @@ export function macLang(): Lang {
   } catch {
     first = process.env.LANG ?? '';
   }
-  lang = /^de(?:[-_.]|$)/i.test(first) ? 'de' : 'en';
+  lang = /^de(?:[-_.]|$)/i.test(first) ? 'de' : /^es(?:[-_.]|$)/i.test(first) ? 'es' : 'en';
   return lang;
 }
 export const _setLang = (l: Lang | null) => void (lang = l);
@@ -54,8 +54,12 @@ const join = (parts: (string | undefined | false)[]) => parts.filter((p): p is s
 export function loginLine(o: { sites: string[]; items: { title: string; host: string }[]; taskTitle: string; minutes: number; source: string }, l: Lang = macLang()): Line {
   const sites = o.sites.join(', ');
   const extra = o.items.filter((i) => !repeatsSite(i.title, [...o.sites, i.host])).map((i) => i.title);
+  const title =
+    l === 'de' ? `Taskdesk: dich bei ${sites} anmelden?`
+    : l === 'es' ? `Taskdesk: ¿iniciar sesión en ${sites}?`
+    : `Taskdesk: sign you in to ${sites}?`;
   return {
-    title: l === 'de' ? `Taskdesk: dich bei ${sites} anmelden?` : `Taskdesk: sign you in to ${sites}?`,
+    title,
     info: [extra.join(', '), join([o.taskTitle, duration(o.minutes), o.source])].filter(Boolean).join('\n'),
   };
 }
@@ -63,9 +67,16 @@ export function loginLine(o: { sites: string[]; items: { title: string; host: st
 /** A card: "pay €89.90 on bahn.de" + "Visa •••• 4242 · Book the train · One payment". */
 export function cardLine(o: { sites: string[]; amount?: string; card: string; taskTitle: string; submit?: boolean; source: string }, l: Lang = macLang()): Line {
   const sites = o.sites.join(', ');
-  const once = l === 'de' ? (o.submit ? 'Eine Zahlung, Taskdesk drückt auf Bezahlen' : 'Eine Zahlung, der Agent drückt auf Bezahlen') : o.submit ? 'One payment, Taskdesk presses pay' : 'One payment, the agent presses pay';
+  const once =
+    l === 'de' ? (o.submit ? 'Eine Zahlung, Taskdesk drückt auf Bezahlen' : 'Eine Zahlung, der Agent drückt auf Bezahlen')
+    : l === 'es' ? (o.submit ? 'Un pago, Taskdesk pulsa pagar' : 'Un pago, el agente pulsa pagar')
+    : o.submit ? 'One payment, Taskdesk presses pay' : 'One payment, the agent presses pay';
+  const title =
+    l === 'de' ? `Taskdesk: ${o.amount ? `${o.amount} ` : ''}auf ${sites} bezahlen?`
+    : l === 'es' ? `Taskdesk: ¿pagar ${o.amount ? `${o.amount} ` : ''}en ${sites}?`
+    : `Taskdesk: pay ${o.amount ? `${o.amount} ` : ''}on ${sites}?`;
   return {
-    title: l === 'de' ? `Taskdesk: ${o.amount ? `${o.amount} ` : ''}auf ${sites} bezahlen?` : `Taskdesk: pay ${o.amount ? `${o.amount} ` : ''}on ${sites}?`,
+    title,
     info: once + '\n' + join([o.card, o.taskTitle, o.source]),
   };
 }
@@ -73,10 +84,18 @@ export function cardLine(o: { sites: string[]; amount?: string; card: string; ta
 /** A connector's key: "let an agent use google-work" + "Find the booking · 30 min · Private". */
 export function secretLine(o: { sites: string[]; taskTitle: string; minutes: number; source: string }, l: Lang = macLang()): Line {
   const sites = o.sites.join(', ');
-  return { title: l === 'de' ? `Taskdesk: einen Agenten ${sites} nutzen lassen?` : `Taskdesk: let an agent use ${sites}?`, info: join([o.taskTitle, duration(o.minutes), o.source]) };
+  const title =
+    l === 'de' ? `Taskdesk: einen Agenten ${sites} nutzen lassen?`
+    : l === 'es' ? `Taskdesk: ¿dejar que un agente use ${sites}?`
+    : `Taskdesk: let an agent use ${sites}?`;
+  return { title, info: join([o.taskTitle, duration(o.minutes), o.source]) };
 }
 
 /** A 1Password change: its lines are what is approved, so they all stay. */
 export function changeLine(o: { lines: string[]; taskTitle: string }, l: Lang = macLang()): Line {
-  return { title: l === 'de' ? 'Taskdesk: dein 1Password ändern?' : 'Taskdesk: change your 1Password?', info: [o.lines.join('\n'), o.taskTitle].filter(Boolean).join('\n') };
+  const title =
+    l === 'de' ? 'Taskdesk: dein 1Password ändern?'
+    : l === 'es' ? 'Taskdesk: ¿cambiar tu 1Password?'
+    : 'Taskdesk: change your 1Password?';
+  return { title, info: [o.lines.join('\n'), o.taskTitle].filter(Boolean).join('\n') };
 }

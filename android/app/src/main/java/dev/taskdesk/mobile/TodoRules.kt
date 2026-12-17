@@ -35,7 +35,7 @@ object TodoRules {
     fun label(due: String, now: LocalDateTime = LocalDateTime.now()): Pair<String, Tone> {
         val d = date(due) ?: return due to Tone.LATER
         val de = I18n.lang == Lang.DE
-        val loc = if (de) Locale.GERMAN else Locale.ENGLISH
+        val loc = if (I18n.lang == Lang.EN) Locale.ENGLISH else I18n.locale
         val days = daysAway(d, now)
         val time = if (hasTime(due)) " " + d.format(DateTimeFormatter.ofPattern("HH:mm")) else ""
         val overdue = if (hasTime(due)) d.isBefore(now) else days < 0

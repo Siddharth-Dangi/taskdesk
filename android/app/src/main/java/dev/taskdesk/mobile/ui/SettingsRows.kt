@@ -50,7 +50,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.taskdesk.mobile.I18n
-import dev.taskdesk.mobile.Lang
 import dev.taskdesk.mobile.Recorder
 import dev.taskdesk.mobile.SettingsTree
 import dev.taskdesk.mobile.api.Folder
@@ -409,7 +408,7 @@ internal fun TestDictationRow(test: (suspend (ByteArray) -> SpeechTestResult)?, 
  *  The row opens [LanguagesPage], which searches every language the speech engines know. */
 @Composable
 internal fun LanguagesRow(s: SpeechSettings, offline: Boolean, open: () -> Unit) {
-    val app = s.state?.appLanguage ?: if (I18n.lang == Lang.DE) "de" else "en"
+    val app = s.state?.appLanguage ?: I18n.lang.code
     val mine = s.prefs.languages.ifEmpty { listOf(app) }
     SettingsRow(tr(SettingsTree.Voice.LANGUAGES), value = mine.joinToString(", ") { LanguageAdd.nameOf(it) }, enabled = s.ready && !offline, chevron = true, onClick = open)
     SetFoot(

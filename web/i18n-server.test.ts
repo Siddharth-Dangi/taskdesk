@@ -1,14 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DE_SERVER } from './i18n/de/server.ts';
+import { ES_SERVER } from './i18n/es/server.ts';
 import { serverTextIn, templateOf } from './i18n/server.ts';
 
 const marks = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(',');
 
-test('every server text has German that keeps its placeholders', () => {
+test('every server text has German and Spanish that keep their placeholders', () => {
   for (const [en, de] of Object.entries(DE_SERVER)) {
     assert.ok(de.trim(), en);
     assert.equal(marks(de), marks(en), en);
+    const es = ES_SERVER[en];
+    assert.ok(es && es.trim(), `missing Spanish server text: ${en}`);
+    assert.equal(marks(es), marks(en), `Spanish placeholder mismatch: ${en}`);
   }
 });
 

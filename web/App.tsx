@@ -102,8 +102,11 @@ import { amAdmin, canDo, filterTasks, isMine, nextWho, isMultiplayer, myBot, myI
 import { HANDOVER_EVENT, OFFER_HEAD, handoverShown, offeredToMe, withOffers } from "./takeover.ts";
 import { Avatar } from "./Team.tsx";
 import { AccountRow } from "./AccountRow.tsx";
-import { getLang, langOf, serverText, setLang, t as tr, useLang, type Lang, uiLocale, whenAt } from "./i18n.ts";
+import { LANGUAGES, getLang, langOf, serverText, setLang, t as tr, useLang, type Lang, uiLocale, whenAt } from "./i18n.ts";
 import { setThemePref, themeOf, useThemePref } from "./theme.ts";
+
+// ⌘K's language commands, each written in the language it switches to (i18n-ignore: each language names itself).
+const SWITCH_TO: Record<Lang, string> = { en: "Switch to English", de: "Auf Deutsch umstellen", es: "Cambiar a español" };
 import { LOAD_MACHINE, LoadPage } from "./Load.tsx";
 import { Logins, SIGNIN_CHANNEL, SIGNIN_POPUP, popupFor } from "./Logins.tsx";
 import { CHROME_BRIDGE_EVENT, MAC_EVENT, MacDialog, ComputerPlacement, YourChrome, PendingComputerNotice, SITE_LOGINS_EVENT, closingText, openMacLog, SiteLoginRequests, useApprovalPrompts, MAC_TASKS, USE_MAC, refreshMac, useMac } from "./Mac.tsx";
@@ -838,7 +841,7 @@ export function App() {
   const themeChoice = useThemePref();
   const changeLanguage = useCallback((next: Lang) => {
     const was = getLang();
-    if (was !== next) record(tr("Language {name}", { name: tr(next === "de" ? "German" : "English") }), () => changeLanguageRef.current(was));
+    if (was !== next) record(tr("Language {name}", { name: tr(LANGUAGES.find((l) => l.code === next)?.name ?? "English") }), () => changeLanguageRef.current(was));
     setLang(next);
     api.saveSettings({ language: next }).catch(() => {});
   }, []);
@@ -5254,7 +5257,7 @@ export function App() {
           ]
         : PRIORITY_CHOICES.map((c, i) => ({
             id: `priority-${c.minutes}`,
-            label: tr("Priority: {choice}", { choice: lang === "de" ? tr(c.label) : c.label.toLowerCase() }),
+            label: tr("Priority: {choice}", { choice: lang === "de" ? tr(c.label) : tr(c.label).toLowerCase() }),
             group: "This chat",
             keys: i === 0 ? "⇧ X" : undefined,
             hint: tr("Pinned at the top, its questions pop up over other chats"),
@@ -6270,21 +6273,14 @@ export function App() {
         when: !!task && !phone,
         run: toggleSettingsBeside,
       },
-      {
-        id: "language",
+      // One command per other language, each named in its own language.
+      ...LANGUAGES.filter((l) => l.code !== lang).map((l) => ({
+        id: l.code === "de" ? "language" : `language-${l.code}`,
         // i18n-ignore: each language names itself
-        label: lang === "de" ? "Switch to English" : "Auf Deutsch umstellen",
-
+        label: SWITCH_TO[l.code],
         group: "Taskdesk",
-        run: () => changeLanguage(lang === "de" ? "en" : "de"),
-      },
-      {
-        id: "language-es",
-        // i18n-ignore: each language names itself
-        label: lang === "es" ? "Switch to English" : "Cambiar a español",
-        group: "Taskdesk",
-        run: () => changeLanguage(lang === "es" ? "en" : "es"),
-      },
+        run: () => changeLanguage(l.code),
+      })),
       {
         id: "help",
         label: tr("Keyboard shortcuts"),

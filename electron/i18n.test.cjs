@@ -137,3 +137,13 @@ test('a server this app created: its menu items and dialogs in German', () => {
   assert.match(de('Created {time}, id {id}. {provider} bills it until you delete it. Connect to it from File › Set Up a New Server…, or delete it in {provider}’s console.', { time: '1.1.2027', id: '42', provider: 'Hetzner' }), /Datei › Neuen Server einrichten …/);
   assert.equal(de('Your Taskdesk server is ready'), 'Dein Taskdesk-Server ist bereit');
 });
+
+test('Spanish keeps every placeholder and covers every key the app uses', () => {
+  const marks = (s) => (s.match(/\{\w+\}/g) ?? []).sort().join(',');
+  for (const [en, es] of Object.entries(i18n.ES)) assert.equal(marks(es), marks(en), en);
+  const used = keysUsed();
+  const missing = used.filter((u) => !(u.key in i18n.ES)).map((u) => `${u.file}: ${u.key}`);
+  assert.deepEqual([...new Set(missing)], []);
+  assert.equal(i18n.langOf('es'), 'es');
+  assert.equal(i18n.tr('es', 'Settings…'), 'Ajustes…');
+});

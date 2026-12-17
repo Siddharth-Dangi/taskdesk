@@ -23,5 +23,9 @@ class I18nTest {
         val dir = listOf(File("src/main/assets/i18n"), File("app/src/main/assets/i18n")).first { it.isDirectory }
         val all = dir.listFiles { f -> f.name.startsWith("de-") && f.name.endsWith(".json") }!!.flatMap { I18n.parse(it.readText()).entries }
         assertEquals("Einstellungen", all.first { it.key == "Settings" }.value)
+        val esAll = dir.listFiles { f -> f.name.startsWith("es-") && f.name.endsWith(".json") }!!.flatMap { I18n.parse(it.readText()).entries }
+        assertEquals("Ajustes", esAll.first { it.key == "Settings" }.value)
+        assertEquals("Ajustes", translate(Lang.ES, "Settings", mapOf("Settings" to "Ajustes")))
+        assertEquals("Archivar", translate(Lang.ES, "Archive##verb", mapOf("Archive##verb" to "Archivar")))
     }
 }

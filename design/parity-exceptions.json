@@ -45,7 +45,7 @@
       "Key.MetaLeft"
     ],
     "decision": "Main interface review 2026-12-16, exc-palette / search.palette",
-    "review": "2026-12-16: TaskListView adds a hardware-keyboard tab shortcut for Inbox; the phones still have no command palette and expose Inbox actions directly in the UI. #3809 restores keyboard focus in stacked desktop dialogs without adding commands or changing phone controls."
+    "review": "2026-12-16: TaskListView adds a hardware-keyboard tab shortcut for Inbox; the phones still have no command palette and expose Inbox actions directly in the UI. #3809 restores keyboard focus in stacked desktop dialogs without adding commands or changing phone controls. Spanish localization (#4242) only translates existing Command Palette strings and language commands; phone reachability and absence of a mobile command palette are unchanged."
   },
   "interface.chat.share": {
     "on": [
@@ -79,7 +79,7 @@
       "Use {sites}?"
     ],
     "decision": "Main interface review 2026-12-16, exc-phone-keys / approval.connector",
-    "review": "2026-12-17 Web shows retryable failed connector approvals on the card, and phone Connectors icon columns only display sealed/unsealing status on rows. Signing an unlinked phone grant still requires the phone vault key; sealed credentials still offer shared approval."
+    "review": "2026-12-17 Web shows retryable failed connector approvals on the card, and phone Connectors icon columns only display sealed/unsealing status on rows. Signing an unlinked phone grant still requires the phone vault key; sealed credentials still offer shared approval. Spanish localization (#4242) only translates existing connector prompt text in electron/i18n.cjs without changing unlinked phone grants or sealed credential approval."
   },
   "interface.approval.sms": {
     "on": [
@@ -248,7 +248,8 @@
       "Restart to update",
       "Load it now"
     ],
-    "decision": "Previously approved in settings.actions.json at 1d3cab0e2"
+    "decision": "Previously approved in settings.actions.json at 1d3cab0e2",
+    "review": "Spanish localization (#4242) only translates existing desktop update menu and dialog labels in electron/i18n.cjs; desktop restart/reload updates and store-based phone updates are unchanged."
   },
   "settings.notifications.system-sound": {
     "on": [

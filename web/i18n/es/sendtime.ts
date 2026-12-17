@@ -56,4 +56,5 @@ export const ES_SENDTIME: Record<string, string> = {
   "Z  (after Send)": "Z  (tras Enviar)",
   "Undo send: the text goes back into the compose": "Deshacer envío: el texto vuelve al borrador",
   "No answer from Taskdesk. Send again: it will not go out twice.": "Taskdesk no responde. Envía de nuevo: no se enviará dos veces.",
+  "Type a time: tomorrow 3pm, fri 9, in 2 days, 24.12.": "Escribe una hora: mañana 15:00, vie 9, en 2 días, 24.12.",
 };

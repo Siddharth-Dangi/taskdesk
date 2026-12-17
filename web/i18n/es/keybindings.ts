@@ -111,4 +111,5 @@ export const ES_KEYBINDINGS: Record<string, string> = {
   "Server browser or local browser: the address bar (↑ ↓ suggestions, Tab completes, ⇧⌦ removes one)": "Navegador del servidor o navegador local: la barra de direcciones (↑ ↓ sugerencias, Tab completa, ⇧⌦ elimina una)",
   "Add an account (Claude, Codex, Antigravity): in ⇧A to the section under the keyboard": "Añadir una cuenta (Claude, Codex, Antigravity): en ⇧A, a la sección bajo el teclado",
   "Hand over to…: offer the chat to another person; it moves once they accept": "Pasar a…: ofrecer el chat a otra persona; cambia de manos cuando lo acepte",
+  "Rename the open chat": "Renombrar el chat abierto",
 };

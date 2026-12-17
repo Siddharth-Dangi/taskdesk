@@ -119,7 +119,7 @@ object ToolGroups {
         val (parts, more) = phrases(steps)
         val list = parts.mapIndexed { i, p ->
             val s = t(p.first, p.second)
-            if (i > 0 && lang == Lang.EN) s.replaceFirstChar { it.lowercaseChar() } else s
+            if (i > 0 && lang != Lang.DE) s.replaceFirstChar { it.lowercaseChar() } else s
         }.joinToString(", ")
         return if (more > 0) t(MORE_KEY, mapOf("list" to list, "n" to more)) else list
     }
