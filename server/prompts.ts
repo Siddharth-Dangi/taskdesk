@@ -1,5 +1,6 @@
 // Text the agents and the orchestrator read. Server mode (TASKDESK_MODE=server) swaps the Mac-only parts:
 // no Mac, no Cua Driver, no person's Chrome; the server browser (browser.ts), headless Playwright and the server's env file instead.
+import { LANGUAGE_NAMES } from './settings.ts';
 import { desktopService, hubName, isServer, sudoBlocked } from './mode.ts';
 import { type ComputerPlatform, computerName } from '../web/device.ts';
 import { browserExits, carefulSites } from './browsernet.ts';
@@ -69,15 +70,18 @@ export type AgentDevices = {
   /** Retry failed server-browser steps (captchas, bot checks, or anything else that fails there) on the paired computer when online (settings.ts `captchaOnComputer`, default on). */
   captchaOnComputer?: boolean;
   /** The person's app language (settings `language`): the agent's language until they write. */
-  language?: 'en' | 'de';
+
+  language?: 'en' | 'de' | 'es';
+
   /** What agents may do with the person's own to-dos (settings.ts `agentTodos`): auto, ask (the default) or off. */
   agentTodos?: 'auto' | 'ask' | 'off';
+
 };
 
 /** The language a task writes in before the person wrote anything (a task that starts with a system brief: setup,
  *  nightly care, a re-login, scheduled runs): the app's language, then the person's own. */
-export const languageLine = (n: string, language?: 'en' | 'de') =>
-  `- Language: write in the language ${n} writes in. Until ${n} has written anything in this chat (a chat that starts with a brief, a scheduled run), write in ${language === 'de' ? 'German' : 'English'}, the language of ${n}'s Taskdesk app; switch once ${n} writes in another language. Never say why you switch.`;
+export const languageLine = (n: string, language?: 'en' | 'de' | 'es') =>
+  `- Language: write in the language ${n} writes in. Until ${n} has written anything in this chat (a chat that starts with a brief, a scheduled run), write in ${LANGUAGE_NAMES[language ?? 'en']}, the language of ${n}'s Taskdesk app; switch once ${n} writes in another language. Never say why you switch.`;
 
 /** The prompt's line about the person's paired computer; without one, that there is none (say "your computer"). Mac-only tools (`cua_mac`, the Mac's
  *  Chrome) and the macOS-builds-in-CI note only for a Mac; Cua Driver on a Windows PC or a Linux desktop is `cua_pc`. */

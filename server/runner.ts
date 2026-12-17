@@ -1,6 +1,7 @@
 import { metrics, metricFields } from './goaltypes.ts';
 import { goalRun } from './botgoal.ts';
 // Runs Claude Code sessions for tasks and lets the orchestrator drive them on.
+import { LANGUAGE_NAMES } from './settings.ts';
 import { resumeStackFlushes, setStackNames, setStackSender, stackWaitsIn } from './stackflow.ts';
 import { parseDecision, type Decision } from './decision.ts';
 import { SESSION_FILE_CAP, capOutput } from './capout.ts';
@@ -6401,7 +6402,7 @@ const briefing = new Set<string>();
  *  the app's language", else none (the task's own language). */
 function nameLanguage(task: Task): string | undefined {
   const s = getSettings(task.owner ?? null);
-  return s.namesInAppLanguage ? (s.language === 'de' ? 'German' : 'English') : undefined;
+  return s.namesInAppLanguage ? LANGUAGE_NAMES[s.language ?? 'en'] : undefined;
 }
 
 /**

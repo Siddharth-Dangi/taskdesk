@@ -1,0 +1,23 @@
+// Spanish for Slack in the Inbox (web/SlackBody.tsx and its parts; see web/i18n/es.ts). Keys are the English source strings.
+export const ES_SLACK: Record<string, string> = {
+  "Direct message with {who}": "Mensaje directo con {who}",
+  "Group DM with {who}": "Mensaje grupal con {who}",
+  "Thread": "Hilo",
+  "also sent to the channel": "enviado también al canal",
+  "Open in Slack": "Abrir en Slack",
+  "(edited)": "(editado)",
+  "{name} is no longer there": "{name} ya no existe",
+  "Reacted with :{name}: in Slack": "Reaccionó con :{name}: en Slack",
+  "Took back :{name}: in Slack": "Retiró :{name}: en Slack",
+  "Search emoji": "Buscar emoji",
+  "No emoji found": "No se ha encontrado ningún emoji",
+  "Also send as a direct message": "Enviar también como mensaje directo",
+  "Also send to the group": "Enviar también al grupo",
+  "Also send to #{channel}": "Enviar también a #{channel}",
+  "Also send to the channel": "Enviar también al canal",
+  "People to mention": "Personas a las que mencionar",
+  "Loading people…": "Cargando personas…",
+  "How it looks in Slack": "Así se ve en Slack",
+  "Emoji": "Emoji",
+  "Loading the conversation from Slack…": "Cargando la conversación desde Slack…",
+};

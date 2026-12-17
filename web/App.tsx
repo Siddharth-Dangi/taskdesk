@@ -6279,6 +6279,13 @@ export function App() {
         run: () => changeLanguage(lang === "de" ? "en" : "de"),
       },
       {
+        id: "language-es",
+        // i18n-ignore: each language names itself
+        label: lang === "es" ? "Switch to English" : "Cambiar a español",
+        group: "Taskdesk",
+        run: () => changeLanguage(lang === "es" ? "en" : "es"),
+      },
+      {
         id: "help",
         label: tr("Keyboard shortcuts"),
         group: "Taskdesk",
@@ -7434,7 +7441,7 @@ export function App() {
             <SetTitle title={tr("App")} />
             <SetGroup>
               <SetRow label={tr("Language")}>
-                <Segmented as="span" label={tr("Language")} value={lang} options={[{ value: "en", label: "English" }, { value: "de", label: "Deutsch" }]} onChange={(v) => changeLanguage(v as Lang)} /> {/* i18n-ignore: each language names itself */}
+                <Segmented as="span" label={tr("Language")} value={lang} options={[{ value: "en", label: "English" }, { value: "de", label: "Deutsch" }, { value: "es", label: "Español" }]} onChange={(v) => changeLanguage(v as Lang)} /> {/* i18n-ignore: each language names itself */}
               </SetRow>
               <SetRow label={tr("Appearance")} tip={tr("Light, dark, or the look of your system; this device")}>
                 <Segmented as="span" label={tr("Appearance")} value={themeChoice} options={[{ value: "system", label: tr("System") }, { value: "light", label: tr("Light") }, { value: "dark", label: tr("Dark") }]} onChange={(v) => setThemePref(themeOf(v))} />

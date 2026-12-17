@@ -13,6 +13,7 @@ import { possessive } from '../web/i18n/server.ts';
 const LABEL: Record<Language, { by: (name: string) => string; none: string }> = {
   en: { by: (name) => `${possessive(name, 'en')} server`, none: 'Your server' },
   de: { by: (name) => `${possessive(name, 'de')} Server`, none: 'Dein Server' },
+  es: { by: (name) => `Servidor de ${name}`, none: 'Tu servidor' },
 };
 
 /** A login or service name is no person's name ("root", "taskdesk", "ubuntu"): then the label has none. */

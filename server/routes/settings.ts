@@ -178,7 +178,7 @@ export function register(router: Router) {
     // The UI language from the phone apps (mobile.ts allows it): each person's own, the same one the web uses.
     if (parts[1] === 'settings' && parts[2] === 'language' && parts.length === 3 && method === 'POST') {
       const body = await readBody(req);
-      if (body.language !== 'en' && body.language !== 'de') return json(res, 400, { error: 'language must be en or de' });
+      if (body.language !== 'en' && body.language !== 'de' && body.language !== 'es') return json(res, 400, { error: 'language must be en, de or es' });
       return json(res, 200, { language: saveSettings({ language: languageOf(body.language) }).language });
     }
     // Settings › Profile on the phone apps (mobile.ts allows it): the person's own name. Only the person, never an agent
@@ -394,7 +394,7 @@ export function register(router: Router) {
         if (typeof body.namesInAppLanguage === 'boolean' && Object.keys(body).length === 1) return json(res, 200, saveSettings({ namesInAppLanguage: body.namesInAppLanguage }));
         // UI language (web/i18n.ts) is each person's own too.
         if (typeof body.language === 'string' && Object.keys(body).length === 1) {
-          if (body.language !== 'en' && body.language !== 'de') return json(res, 400, { error: 'language must be en or de' });
+          if (body.language !== 'en' && body.language !== 'de' && body.language !== 'es') return json(res, 400, { error: 'language must be en, de or es' });
           return json(res, 200, saveSettings({ language: languageOf(body.language) }));
         }
         // Compact at 400k or 1M (fullContext): each person's own default for their tasks.

@@ -3,30 +3,33 @@
 // The choice is mirrored in localStorage (instant boot, no flash) and saved per person on the server (/api/settings).
 import { Fragment, createElement, useCallback, useSyncExternalStore, type ReactNode } from 'react';
 import { DE } from './i18n/de.ts';
+import { ES } from './i18n/es.ts';
 import { serverTextIn } from './i18n/server.ts';
 import { whenText } from './when.ts';
 import { keyText } from './keys.ts';
 
-export type Lang = 'en' | 'de';
+export type Lang = 'en' | 'de' | 'es';
 
 export const LANGUAGES: readonly { code: Lang; name: string; native: string }[] = [
   { code: 'en', name: 'English', native: 'English' },
   { code: 'de', name: 'German', native: 'Deutsch' },
+  { code: 'es', name: 'Spanish', native: 'Español' },
 ];
 
 export const LANG_KEY = 'taskdesk-lang';
 
-export const langOf = (v: unknown): Lang => (v === 'de' ? 'de' : 'en');
+export const langOf = (v: unknown): Lang => (v === 'de' || v === 'es' ? v : 'en');
 
 export const DICTS: Record<Lang, Readonly<Record<string, string>>> = {
   en: {},
   de: DE,
+  es: ES,
 };
 
 function readInitial(): Lang {
   try {
     const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(LANG_KEY) : null;
-    if (saved === 'en' || saved === 'de') return saved;
+    if (saved === 'en' || saved === 'de' || saved === 'es') return saved;
   } catch {
     // storage blocked
   }
@@ -82,7 +85,7 @@ export function subscribeLang(fn: () => void): () => void {
 }
 
 export function langLocale(lang: Lang = current): string {
-  return lang === 'de' ? 'de-DE' : 'en-GB';
+  return lang === 'de' ? 'de-DE' : lang === 'es' ? 'es-ES' : 'en-GB';
 }
 
 /** The locale for dates and numbers shown in the UI; undefined in English, so English keeps the system's format. */

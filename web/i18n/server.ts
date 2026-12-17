@@ -9,7 +9,7 @@
 import { DE } from './de.ts';
 import { DE_SERVER } from './de/server.ts';
 
-type Lang = 'en' | 'de';
+type Lang = 'en' | 'de' | 'es';
 
 /** The placeholders whose value is itself a server text (or a list of them, "a, b"), translated again. A place can be
  *  the server's or a device's default name ("Alex's server", "Alex's MacBook Pro"): ownedPlace below. */
@@ -26,6 +26,7 @@ export const possessive = (name: string, lang: Lang = 'en') => (lang === 'de' ? 
 export const DEVICE_WORDS: Record<Lang, { computer: string; windows: string; linux: string; android: string; iphone: string; ipad: string; your: string }> = {
   en: { computer: 'computer', windows: 'Windows PC', linux: 'Linux computer', android: 'Android phone', iphone: 'iPhone', ipad: 'iPad', your: 'Your' },
   de: { computer: 'Computer', windows: 'Windows-PC', linux: 'Linux-Computer', android: 'Android-Handy', iphone: 'iPhone', ipad: 'iPad', your: 'Dein' },
+  es: { computer: 'ordenador', windows: 'PC con Windows', linux: 'ordenador Linux', android: 'móvil Android', iphone: 'iPhone', ipad: 'iPad', your: 'Tu' },
 };
 
 /** A place named for its owner in English ("Max's server", "Alex's MacBook Pro", "Bea's Windows PC (2)") in German
@@ -104,7 +105,8 @@ function translateIn(dict: Record<string, string>, s: string, depth: number, nes
 
 /** A server text in `lang`: German from the table, else the text as it came. */
 export function serverTextIn(lang: Lang, s: string): string {
-  if (lang === 'en' || !s) return s;
+  // Only German has a table so far (de/server.ts); Spanish server texts pass through in English until es/server.ts exists.
+  if (lang !== 'de' || !s) return s;
   const hit = cache.get(s);
   if (hit !== undefined) return hit;
   const out = translateIn(DE_SERVER, s, 0, false) ?? s;
