@@ -46,7 +46,7 @@ object RemindTimes {
         val t = ZonedDateTime.ofInstant(Instant.ofEpochMilli(at), zone)
         val n = ZonedDateTime.ofInstant(Instant.ofEpochMilli(now), zone)
         val days = ChronoUnit.DAYS.between(n.toLocalDate(), t.toLocalDate())
-        val loc = if (I18n.lang == Lang.DE) Locale.GERMAN else Locale.ENGLISH
+        val loc = if (I18n.lang == Lang.EN) Locale.ENGLISH else I18n.locale
         val time = t.format(DateTimeFormatter.ofPattern("H:mm", loc))
         return when {
             days == 0L -> time

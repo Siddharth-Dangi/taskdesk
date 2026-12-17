@@ -4,6 +4,8 @@
 // (U+00A0) before ":" and a narrow no-break space (U+202F) before ";", "?" and "!", inside « » too.
 
 // The core strings (account menu, sidebar, settings sections), the same set as DE_CORE in ./de.ts.
+import { PARTS } from './fr/index.ts';
+
 export const FR_CORE: Record<string, string> = {
   // Account menu and footer
   'Settings': 'Paramètres',
@@ -305,7 +307,9 @@ export const FR_CORE: Record<string, string> = {
   'To-dos: everything': 'Tâches : toutes',
   'To-dos: what agents do': 'Tâches : ce que font les agents',
   'From a chat’s done card. Ticking it here ticks it there too.': 'Issue de la carte Terminé d’une discussion. La cocher ici la coche aussi là-bas.',
+  "Waiting for its next run": "En attente de sa prochaine exécution",
+  "Chat: {name}": "Chat : {name}",
 };
 
-// One dictionary: the core for now; the areas of ./de/*.ts follow in their own files.
-export const FR: Record<string, string> = Object.assign({}, FR_CORE);
+// One dictionary: the core plus every area. The same key in two places must have the same French (web/i18n.test.ts).
+export const FR: Record<string, string> = Object.assign({}, FR_CORE, ...Object.values(PARTS));

@@ -8,8 +8,14 @@
 // (server/push.ts) with the person's language.
 import { DE } from './de.ts';
 import { DE_SERVER } from './de/server.ts';
+import { FR } from './fr.ts';
+import { FR_SERVER } from './fr/server.ts';
 
 type Lang = 'en' | 'de' | 'fr';
+const SERVER_DICTS: Record<Exclude<Lang, 'en'>, { server: Record<string, string>; ui: Record<string, string> }> = {
+  de: { server: DE_SERVER, ui: DE },
+  fr: { server: FR_SERVER, ui: FR },
+};
 
 /** The placeholders whose value is itself a server text (or a list of them, "a, b"), translated again. A place can be
  *  the server's or a device's default name ("Alex's server", "Alex's MacBook Pro"): ownedPlace below. */
@@ -29,12 +35,16 @@ export const DEVICE_WORDS: Record<Lang, { computer: string; windows: string; lin
   fr: { computer: 'ordinateur', windows: 'PC Windows', linux: 'ordinateur Linux', android: 'téléphone Android', iphone: 'iPhone', ipad: 'iPad', your: 'Votre' },
 };
 
-/** A place named for its owner in English ("Max's server", "Alex's MacBook Pro", "Bea's Windows PC (2)") in German
- *  ("Max' Server", "Alex' MacBook Pro", "Beas Windows-PC (2)"); null for any other text. */
-function ownedPlace(s: string): string | null {
+/** A place named for its owner in English ("Max's server", "Alex's MacBook Pro", "Bea's Windows PC (2)") in German or French; null for any other text. */
+function ownedPlace(s: string, lang: Exclude<Lang, 'en'>): string | null {
   const m = /^(.+?)'s (.+?)( \(\d+\))?$/s.exec(s);
   if (!m) return null;
   const word = (Object.keys(DEVICE_WORDS.en) as (keyof (typeof DEVICE_WORDS)['en'])[]).find((k) => DEVICE_WORDS.en[k] === m[2]);
+  if (lang === 'fr') {
+    const model = m[2] === 'server' ? 'Serveur' : word ? DEVICE_WORDS.fr[word] : m[2];
+    const ofFr = /^[aeiouyhàâéèêëîïôöùûü]/i.test(m[1]) ? `d’${m[1]}` : `de ${m[1]}`;
+    return `${model} ${ofFr}${m[3] ?? ''}`;
+  }
   const model = m[2] === 'server' ? 'Server' : word ? DEVICE_WORDS.de[word] : m[2];
   return `${possessive(m[1], 'de')} ${model}${m[3] ?? ''}`;
 }
@@ -76,39 +86,45 @@ function allTemplates(): Template[] {
 const fill = (text: string, vars: Record<string, string>) => text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? vars[k] : m));
 
 /** A part that is itself a server text: the table, else any UI word of the same text (a status name), else a list. */
-function deep(dict: Record<string, string>, s: string, depth: number): string {
-  const whole = translateIn(dict, s, depth + 1, true);
+function deep(lang: Exclude<Lang, 'en'>, dict: Record<string, string>, ui: Record<string, string>, s: string, depth: number): string {
+  const whole = translateIn(lang, dict, ui, s, depth + 1, true);
   if (whole !== null) return whole;
   if (s.includes(', ')) {
-    const parts = s.split(', ').map((p) => translateIn(dict, p, depth + 1, true));
+    const parts = s.split(', ').map((p) => translateIn(lang, dict, ui, p, depth + 1, true));
     if (parts.every((p) => p !== null)) return parts.join(', ');
   }
   return s;
 }
 
-const cache = new Map<string, string>();
+const caches: Record<Exclude<Lang, 'en'>, Map<string, string>> = {
+  de: new Map<string, string>(),
+  fr: new Map<string, string>(),
+};
 
-function translateIn(dict: Record<string, string>, s: string, depth: number, nested: boolean): string | null {
+function translateIn(lang: Exclude<Lang, 'en'>, dict: Record<string, string>, ui: Record<string, string>, s: string, depth: number, nested: boolean): string | null {
   if (Object.hasOwn(DE_SERVER, s)) return dict[s] ?? s;
-  if (nested && Object.hasOwn(DE, s)) return DE[s];
+  if (nested && Object.hasOwn(DE, s)) return ui[s] ?? s;
   if (depth > 3) return null;
   for (const tpl of allTemplates()) {
     const m = tpl.re.exec(s);
     if (!m) continue;
     const vars: Record<string, string> = {};
-    if (tpl.key === SERVER_NAME_KEY) return ownedPlace(s);
-    tpl.names.forEach((n, i) => (vars[n] = (n === 'place' && ownedPlace(m[i + 1])) || (DEEP.has(n) ? deep(dict, m[i + 1], depth) : m[i + 1])));
+    if (tpl.key === SERVER_NAME_KEY) return ownedPlace(s, lang);
+    tpl.names.forEach((n, i) => (vars[n] = (n === 'place' && ownedPlace(m[i + 1], lang)) || (DEEP.has(n) ? deep(lang, dict, ui, m[i + 1], depth) : m[i + 1])));
     return fill(dict[tpl.key] ?? tpl.key, vars);
   }
   return null;
 }
 
-/** A server text in `lang`: German from the table, else the text as it came (English and French for now). */
+/** A server text in `lang`: translated from the table, else the text as it came. */
 export function serverTextIn(lang: Lang, s: string): string {
-  if (lang !== 'de' || !s) return s;
+  if (lang === 'en' || !s) return s;
+  const entry = SERVER_DICTS[lang];
+  if (!entry) return s;
+  const cache = caches[lang];
   const hit = cache.get(s);
   if (hit !== undefined) return hit;
-  const out = translateIn(DE_SERVER, s, 0, false) ?? s;
+  const out = translateIn(lang, entry.server, entry.ui, s, 0, false) ?? s;
   if (cache.size > 2000) cache.clear();
   cache.set(s, out);
   return out;

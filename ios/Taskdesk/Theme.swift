@@ -383,7 +383,7 @@ struct TailscaleNote: View {
 /// When an old list is from: the time today ("01:24"), else the day and time ("Tue 01:24").
 func listTime(_ d: Date, now: Date = Date()) -> String {
     let f = DateFormatter()
-    f.locale = Locale(identifier: L10n.shared.lang == .de ? "de_DE" : "en_GB")
+    f.locale = L10n.shared.locale
     f.setLocalizedDateFormatFromTemplate(Calendar.current.isDate(d, inSameDayAs: now) ? "HH:mm" : "EEE HH:mm")
     return f.string(from: d)
 }

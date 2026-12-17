@@ -1,14 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DE_SERVER } from './i18n/de/server.ts';
+import { FR_SERVER } from './i18n/fr/server.ts';
 import { serverTextIn, templateOf } from './i18n/server.ts';
 
 const marks = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(',');
 
-test('every server text has German that keeps its placeholders', () => {
+test('every server text has German and French that keep their placeholders', () => {
   for (const [en, de] of Object.entries(DE_SERVER)) {
     assert.ok(de.trim(), en);
     assert.equal(marks(de), marks(en), en);
+    const fr = FR_SERVER[en];
+    assert.ok(fr && fr.trim(), `missing French server text: ${en}`);
+    assert.equal(marks(fr), marks(en), `French placeholder mismatch: ${en}`);
   }
 });
 
@@ -85,6 +89,9 @@ test('the server\'s and a device\'s default name in a server text is German as t
   assert.equal(serverTextIn('de', "Moved to Bea's Windows PC (2)"), 'Verschoben nach Beas Windows-PC (2)');
 });
 
-test('French has no server table yet: server texts stay English, never German', () => {
-  for (const key of ['Done', 'Working']) assert.equal(serverTextIn('fr', key), key);
+test('French: server texts translate and unknown text stays English', () => {
+  assert.equal(serverTextIn('fr', 'Done'), 'Terminé');
+  assert.equal(serverTextIn('fr', 'Archived'), 'Archivé');
+  assert.equal(serverTextIn('fr', 'Moved to server-1'), 'Déplacé vers server-1');
+  assert.equal(serverTextIn('fr', 'Something an agent wrote'), 'Something an agent wrote');
 });

@@ -5229,7 +5229,7 @@ export function App() {
           ]
         : PRIORITY_CHOICES.map((c, i) => ({
             id: `priority-${c.minutes}`,
-            label: tr("Priority: {choice}", { choice: lang === "de" ? tr(c.label) : c.label.toLowerCase() }),
+            label: tr("Priority: {choice}", { choice: lang === "de" ? tr(c.label) : tr(c.label).toLowerCase() }),
             group: "This chat",
             keys: i === 0 ? "⇧ X" : undefined,
             hint: tr("Pinned at the top, its questions pop up over other chats"),

@@ -1066,7 +1066,7 @@ fun FittedSegments(labels: List<String>, selected: Int, onSelect: (Int) -> Unit,
 internal fun ago(at: Long, now: Long = System.currentTimeMillis()): String {
     if (now - at in 0 until 60_000) return tr("Just now")
     // Android's own words follow the phone's language; in German the app's own (the phone may be in English).
-    if (dev.taskdesk.mobile.I18n.lang == dev.taskdesk.mobile.Lang.DE && now >= at) {
+    if (dev.taskdesk.mobile.I18n.lang != dev.taskdesk.mobile.Lang.EN && now >= at) {
         val m = (now - at) / 60_000
         return when {
             m < 60 -> tr("{n} min ago", "n" to m)

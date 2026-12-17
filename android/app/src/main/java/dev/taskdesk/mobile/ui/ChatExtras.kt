@@ -148,7 +148,7 @@ private fun shownWhen(at: Long, now: Long = System.currentTimeMillis(), zone: Zo
         days == 0L -> time
         days == 1L -> tr("tomorrow {time}", "time" to time)
         days in 2..6 -> t.format(java.time.format.DateTimeFormatter.ofPattern("EEE", loc)) + " $time"
-        else -> t.format(java.time.format.DateTimeFormatter.ofPattern("d. MMM", loc)) + " $time"
+        else -> t.format(java.time.format.DateTimeFormatter.ofPattern(if (dev.taskdesk.mobile.I18n.lang == dev.taskdesk.mobile.Lang.DE) "d. MMM" else "d MMM", loc)) + " $time"
     }
 }
 

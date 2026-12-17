@@ -1,0 +1,17 @@
+{
+  "Clear search": "Effacer la recherche",
+  "No {things} match “{q}”.": "Aucun résultat dans {things} pour « {q} ».",
+  "to-dos": "tâches",
+  "chats": "discussions",
+  "folders": "dossiers",
+  "languages": "langues",
+  "models": "modèles",
+  "password managers": "gestionnaires de mots de passe",
+  "passwords": "mots de passe",
+  "Pick Other (CSV) when your app exports a CSV file.": "Choisissez « Other (CSV) » lorsque votre application exporte un fichier CSV.",
+  "providers or agents": "fournisseurs ou agents",
+  "Search models or type an ID": "Rechercher des modèles ou saisir un ID",
+  "Search passwords": "Rechercher des mots de passe",
+  "Search services, or paste a connector URL": "Rechercher des services ou coller une URL de connecteur",
+  "services": "services"
+}

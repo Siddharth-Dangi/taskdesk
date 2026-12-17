@@ -1,0 +1,23 @@
+// French translations for the slack area.
+export const FR_SLACK: Record<string, string> = {
+  "Direct message with {who}": "Message direct avec {who}",
+  "Group DM with {who}": "Message de groupe avec {who}",
+  "Thread": "Fil",
+  "also sent to the channel": "également envoyé au canal",
+  "Open in Slack": "Ouvrir dans Slack",
+  "(edited)": "(modifié)",
+  "{name} is no longer there": "{name} n’existe plus",
+  "Reacted with :{name}: in Slack": "A réagi avec :{name}: dans Slack",
+  "Took back :{name}: in Slack": "A retiré :{name}: dans Slack",
+  "Search emoji": "Rechercher un emoji",
+  "No emoji found": "Aucun emoji trouvé",
+  "Also send as a direct message": "Envoyer aussi en message direct",
+  "Also send to the group": "Envoyer aussi au groupe",
+  "Also send to #{channel}": "Envoyer aussi sur #{channel}",
+  "Also send to the channel": "Envoyer aussi sur le canal",
+  "People to mention": "Personnes à mentionner",
+  "Loading people…": "Chargement des personnes…",
+  "How it looks in Slack": "Aperçu dans Slack",
+  "Emoji": "Emoji",
+  "Loading the conversation from Slack…": "Chargement de la conversation depuis Slack…",
+};

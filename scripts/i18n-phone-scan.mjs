@@ -115,17 +115,22 @@ export function scanApp(app, files) {
   return list.flatMap((f) => scanSource(app, f, readFileSync(join(root, f), 'utf8')));
 }
 
-/** The app's German, per file: { file: { key: german } }. */
-export function dictFiles(app) {
+/** The app's dictionary for `lang` (default 'de'), per file: { file: { key: translation } }. */
+export function dictFiles(app, lang = 'de') {
   const a = APPS[app];
   const dir = join(root, a.dict);
+  const prefix = app === 'ios' ? `i18n-${lang}-` : `${lang}-`;
   const out = {};
-  for (const n of readdirSync(dir)) if (n.startsWith(a.prefix) && n.endsWith('.json')) out[join(a.dict, n)] = JSON.parse(readFileSync(join(dir, n), 'utf8'));
+  for (const n of readdirSync(dir)) if (n.startsWith(prefix) && n.endsWith('.json')) out[join(a.dict, n)] = JSON.parse(readFileSync(join(dir, n), 'utf8'));
   return out;
 }
 
+export function dictOf(app, lang = 'de') {
+  return Object.assign({}, ...Object.values(dictFiles(app, lang)));
+}
+
 export function german(app) {
-  return Object.assign({}, ...Object.values(dictFiles(app)));
+  return dictOf(app, 'de');
 }
 
 /** Every literal key passed to tr("…") (interpolation-free). */

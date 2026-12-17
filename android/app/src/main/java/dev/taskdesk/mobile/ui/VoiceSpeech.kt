@@ -41,7 +41,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.taskdesk.mobile.I18n
 import dev.taskdesk.mobile.LanguageAdd
-import dev.taskdesk.mobile.Lang
 import dev.taskdesk.mobile.SettingsTree
 import dev.taskdesk.mobile.SearchMatch
 import dev.taskdesk.mobile.SpeechRules
@@ -324,7 +323,7 @@ internal fun LanguagesPage(s: SpeechSettings, offline: Boolean, onBack: () -> Un
     val p = LocalPalette.current
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
-    val app = s.state?.appLanguage ?: if (I18n.lang == Lang.DE) "de" else "en"
+    val app = s.state?.appLanguage ?: I18n.lang.code
     val mine = s.prefs.languages.ifEmpty { listOf(app) }
     val offered = SpeechRules.offered(s.status, mine)
     val rows = (offered + mine.filter { it !in offered }).map { LanguageAdd.Row(it, LanguageAdd.nameOf(it), LanguageAdd.native(it)) }

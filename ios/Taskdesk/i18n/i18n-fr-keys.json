@@ -1,0 +1,18 @@
+{
+  "Previous chat": "Discussion précédente",
+  "Write a reply": "Rédiger une réponse",
+  "Pick an option, next step or command": "Choisir une option, étape suivante ou commande",
+  "Archive / unarchive": "Archiver / désarchiver",
+  "Remind me later…": "Me le rappeler plus tard…",
+  "Undo archive or reminder": "Annuler l’archivage ou le rappel",
+  "Keybindings": "Raccourcis clavier",
+  "Shortcut hints": "Aide-mémoire des raccourcis",
+  "Next time: {key} {say}": "La prochaine fois : {key} {say}",
+  "to archive": "pour archiver",
+  "for Later": "pour Plus tard",
+  "for a new chat": "pour une nouvelle discussion",
+  "to pick it": "pour le choisir",
+  "to undo": "pour annuler",
+  "After a tap on a main action (Archive, Later, New chat, …) with a keyboard connected, its key shows for a moment; rarely, and no more once you use the key; this device": "Après un appui sur une action principale (Archiver, Plus tard, Nouvelle discussion, …) avec un clavier connecté, sa touche s’affiche un instant ; rarement, et plus du tout une fois utilisée ; cet appareil",
+  "A key without ⌘ does nothing while you type in a text field. On an iPad, hold ⌘ to see the keys of the screen you are on.": "Une touche sans ⌘ ne fait rien pendant la saisie dans un champ texte. Sur un iPad, maintenez ⌘ pour voir les raccourcis de l’écran actuel."
+}
