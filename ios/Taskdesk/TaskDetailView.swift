@@ -216,7 +216,7 @@ struct TaskChat: View {
         nonmutating set { model.repliedCards = newValue }
     }
 
-    private var task: TaskItem? { store.task(taskId) }
+    private var task: TaskItem? { model.chatTask }
     /// This task's voice messages that the chat from Taskdesk does not show yet.
     private var myVoice: [VoiceOutbox.Item] { d.myVoice }
 
@@ -848,6 +848,9 @@ struct TaskChat: View {
             if let api = store.api { SetupChecklistSheet(api: api) }
         }
         .sheet(isPresented: $showLinearSheet) { LinearIssuesSheet(issues: linearIssues) }
+        .task(id: model.seen.task == nil && model.seen.bot?.isFixed == true && !model.seen.offline) {
+            if model.seen.task == nil && !model.seen.offline { await model.loadIdleBot() }
+        }
         .task(id: taskId) {
             linearIssues = []
             setupOpen = await SetupChecklist.openCount(store.api, taskId: taskId)

@@ -206,6 +206,7 @@ final class ChatModel: ObservableObject {
         Task { @MainActor [weak self] in
             guard let self else { return }
             self.storeDirty = false
+            if self.store.task(self.taskId) != nil || self.store.bot(self.taskId)?.isFixed != true { self.idleBot = nil }
             let s = self.snapshot()
             let k = self.key()
             guard s != self.seen || k != self.deriveKey else { return }
@@ -232,15 +233,28 @@ final class ChatModel: ObservableObject {
         }
     }
 
+    // Idle fixed Bots are omitted from the chat list. Keep their details with this screen so
+    // a list refresh neither drops the title nor makes a hidden chat appear in Chats.
+    private var idleBot: TaskItem?
+    var chatTask: TaskItem? { store.task(taskId) ?? idleBot }
+
+    func loadIdleBot() async {
+        guard seen.bot?.isFixed == true, store.task(taskId) == nil, let api = store.api,
+              let item = try? await api.task(taskId), !Task.isCancelled,
+              store.pairing == api.pairing, store.task(taskId) == nil else { return }
+        idleBot = item
+        storeWillChange()
+    }
+
     private func snapshot() -> ChatStoreView {
-        ChatStoreView(task: store.task(taskId), me: store.me, offline: store.offline, people: store.people, places: store.places,
+        ChatStoreView(task: chatTask, me: store.me, offline: store.offline, people: store.people, places: store.places,
                       browser: store.hasBrowser, bot: store.bot(taskId), flash: store.flash, sharedInto: store.sharedInto,
                       paired: store.pairing != nil, tabs: ChatHistory.tabs(store.task(taskId), store.tasks),
                       fullContext: store.personal?.fullContext == true, starting: store.isStarting(taskId))
     }
 
     private func key() -> DeriveKey {
-        let t = store.task(taskId)
+        let t = chatTask
         return DeriveKey(me: store.me?.person, multiplayer: store.multiplayer, people: store.multiplayer ? store.people : [:],
                          prompt: t?.prompt, createdAt: t?.createdAt, updatedAt: t?.createdAt == nil ? t?.updatedAt : nil, owner: t?.owner,
                          steps: store.me?.chatSteps, live: Self.live(t), liveSince: Self.live(t) ? t?.turnStartedAt : nil)
@@ -479,7 +493,7 @@ final class ChatModel: ObservableObject {
         let events = Stacks.applyingPendingPicks(Stacks.applyingClosed(self.events, closed: closedStacks), pending: pendingPicks)
         let me = store.me?.person
         let multiplayer = store.multiplayer
-        let task = store.task(taskId)
+        let task = chatTask
         var out = ChatDerived()
 
         // This task's voice messages that the chat from Taskdesk does not show yet.

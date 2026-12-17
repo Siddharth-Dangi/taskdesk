@@ -713,9 +713,6 @@ struct TaskListView: View {
     /// A Bot's chat, from the Bots tab: in Chats, over the Chats page (not a tile page).
     private func openBot(_ id: String) {
         section = .input
-        // A fixed Bot (the Personal Assistant, the Inbox manager) is in the list only while it works or needs the
-        // person (server/fixedbots.ts): load its chat by itself, so it opens with a title and controls at any time.
-        if store.task(id) == nil { Task { await store.ensureTask(id) } }
         open(id)
     }
 
