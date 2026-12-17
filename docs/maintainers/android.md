@@ -267,7 +267,8 @@ scopes. (The sealed box's AAD names its purpose since 06.12.2026, docs/logins.md
   the counter; versionName = `package.json`'s version, the same on every platform (docs/RELEASING.md, "Version
   names"; `android/VERSION` is its copy, so a version change starts a build; up to versionCode 182 it was
   `1.0.<versionCode>`). Builds `bundleRelease` (R8 on), keeps the AAB and `mapping.txt` as the run's artifact and uploads both to
-  Play (`r0adkll/upload-google-play`) with "What's new": the subjects of the `android/` commits since the last tag
+  Play (`scripts/play-upload.mjs`, `changesInReviewBehavior=ERROR_IF_IN_REVIEW` so an internal upload warns and skips
+  rather than canceling an active Play review when unsent Console drafts exist) with "What's new": the subjects of the `android/` commits since the last tag
   (at most 500 characters). Every completed upload is tagged `android-b<versionCode>` on its commit (its Play release is
   named "<versionName> (build <versionCode>)"), so the next run knows what is new; the older `android-v<versionName>`
   tags count too.

@@ -32,6 +32,7 @@ on:
       - 'mesh/**'
       - 'scripts/mesh-android.sh'
       - 'scripts/mesh-go.sh'
+      - 'scripts/play-upload.mjs'
       - '.github/workflows/android-release.yml'
   schedule:
     - cron: '27 * * * *' # every hour; skipped when the build inputs have not changed since the last release
@@ -179,50 +180,32 @@ jobs:
         with:
           workload_identity_provider: ${{ vars.PLAY_WIF_PROVIDER }}
           service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
       - name: Upload to Google Play
-        # Internal testing needs no Play review, and nothing in this edit may send the Console's waiting changes (a saved
-        # store listing, a release for review) on to review. So internal uploads first commit with
-        # changesNotSentForReview=true: Play then never sends anything for review. Play only accepts that while it holds
-        # changes back (after a rejected submission or with changes not yet sent): otherwise it answers "Changes are
-        # sent for review automatically. The query parameter changesNotSentForReview must not be set." and the next step
-        # commits the same upload without it. Play only takes that commit when nothing waits to be sent (else it answers
-        # "Changes cannot be sent for review automatically"), so neither try sends a draft or restarts an open review.
-        # Other tracks need the review and commit without it.
+        # scripts/play-upload.mjs commits every edit with changesInReviewBehavior=ERROR_IF_IN_REVIEW so an automated
+        # upload can never cancel and restart an active Google Play review (Play's default CANCEL_IN_REVIEW_AND_SUBMIT
+        # otherwise sweeps any saved unsent Play Console draft into review and cancels the active submission). Internal
+        # uploads try changesNotSentForReview=true first, fall back without it only when Play auto-sends changes, and
+        # warn + skip cleanly (uploaded=false) when committing would replace an active review.
         id: upload
         if: steps.play.outputs.upload == 'true'
-        continue-on-error: ${{ env.PLAY_TRACK == 'internal' }}
-        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
-        with:
-          serviceAccountJson: ${{ steps.gauth.outputs.credentials_file_path }}
-          packageName: dev.taskdesk.mobile
-          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
-          mappingFile: android/app/build/outputs/mapping/release/mapping.txt
-          track: ${{ env.PLAY_TRACK }}
-          status: ${{ inputs.status || 'completed' }}
-          changesNotSentForReview: ${{ env.PLAY_TRACK == 'internal' }}
-          releaseName: ${{ env.VERSION_NAME }} (build ${{ env.VERSION_CODE }})
-          whatsNewDirectory: ${{ runner.temp }}/whatsnew
-      - name: Upload to Google Play (Play sends changes on its own)
-        # Only after the internal try above failed (see there). A failure here fails the run.
-        id: upload-auto
-        if: steps.play.outputs.upload == 'true' && steps.upload.outcome == 'failure'
-        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
-        with:
-          serviceAccountJson: ${{ steps.gauth.outputs.credentials_file_path }}
-          packageName: dev.taskdesk.mobile
-          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
-          mappingFile: android/app/build/outputs/mapping/release/mapping.txt
-          track: ${{ env.PLAY_TRACK }}
-          status: ${{ inputs.status || 'completed' }}
-          changesNotSentForReview: false
-          releaseName: ${{ env.VERSION_NAME }} (build ${{ env.VERSION_CODE }})
-          whatsNewDirectory: ${{ runner.temp }}/whatsnew
+        working-directory: .
+        env:
+          PLAY_TOKEN: ${{ steps.gauth.outputs.access_token }}
+          PLAY_PACKAGE: dev.taskdesk.mobile
+          PLAY_STATUS: ${{ inputs.status || 'completed' }}
+          RELEASE_NAME: ${{ env.VERSION_NAME }} (build ${{ env.VERSION_CODE }})
+          BUNDLE_FILE: android/app/build/outputs/bundle/release/app-release.aab
+          MAPPING_FILE: android/app/build/outputs/mapping/release/mapping.txt
+          WHATSNEW_DIR: ${{ runner.temp }}/whatsnew
+        run: node scripts/play-upload.mjs
       - name: Release app token
         # The GitHub App "Taskdesk Release" (docs/RELEASING.md, "Release token"), once the variable
         # RELEASE_APP_CLIENT_ID is set: a token for this repository only, valid for an hour. If it fails, the step
         # below still tags with RELEASE_TOKEN, and "Release app token failed" turns the run red.
         id: app-token
-        if: vars.RELEASE_APP_CLIENT_ID != '' && steps.play.outputs.upload == 'true' && github.ref_type != 'tag' && (inputs.status || 'completed') == 'completed'
+        if: vars.RELEASE_APP_CLIENT_ID != '' && steps.upload.outputs.uploaded == 'true' && github.ref_type != 'tag' && (inputs.status || 'completed') == 'completed'
         continue-on-error: true
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
@@ -238,7 +221,7 @@ jobs:
         # then the release app's token (Contents + Workflows write) makes it, or RELEASE_TOKEN until the app is set, like
         # promote.yml (#524) and testflight.yml (#1034). Unlike GITHUB_TOKEN, both start workflow runs: that tag is
         # annotated with TAG_MARK, so a run started from it stops at "Anything new".
-        if: steps.play.outputs.upload == 'true' && github.ref_type != 'tag' && (inputs.status || 'completed') == 'completed'
+        if: steps.upload.outputs.uploaded == 'true' && github.ref_type != 'tag' && (inputs.status || 'completed') == 'completed'
         working-directory: .
         env:
           # Empty when neither is set (no fallback to GITHUB_TOKEN: the push above already tried it).
